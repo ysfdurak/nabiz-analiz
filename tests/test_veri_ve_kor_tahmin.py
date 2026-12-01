@@ -88,3 +88,17 @@ def test_kullanim_saati():
     assert ks("E", t(10)) == pytest.approx(2.0)     # 1. vardiyada 2 saat
     assert ks("E", t(15)) == pytest.approx(4.0)     # 240 dk kullanıldı, vardiya bitmeden de 4 saatte kalır
     assert ks("E", t(20)) == pytest.approx(8.0)     # 4 + 2. vardiyanın 4 saati
+
+
+def test_veri_kaynagi_ve_kalibrasyon_uyarisi(ornek, sahte_kaynak):
+    """GH-015: sentetik veriden çıkan sonuç "kalibre edilmedi" diye işaretlenir; gerçek kayıt çoğunluktaysa kalkar."""
+    from analiz.servis import Analizci
+    a = Analizci(sahte_kaynak(ornek))
+    r = a.rapor()
+    vk = r["veriKaynagi"]
+    assert vk["sentetik"] + vk["gercek"] == r["kayit"]
+    assert vk["kalibre"] is False
+    assert "sentetik" in vk["not"] and "gerçek" in vk["not"]
+    assert a.ozet()["veriKaynagi"] == vk, "özet de aynı uyarıyı taşır"
+    gercek = {**ornek, "kayitlar": [{**k, "kaynak": "gercek"} for k in ornek["kayitlar"]]}
+    assert Analizci(sahte_kaynak(gercek)).rapor()["veriKaynagi"]["kalibre"] is True
