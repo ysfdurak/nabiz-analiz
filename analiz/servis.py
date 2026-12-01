@@ -99,10 +99,25 @@ class Analizci:
                 "asinanTurler": [x["tur"] for x in turler if x["tip"] == tip and x["sinif"] == "asinma"],
                 "sayac": sayac,
             })
+        # Veri kaynağı ve kalibrasyon (denetim GH-015): sentetik kayıtlardan çıkan β ve aralık gerçek ekipmana
+        # genellenemez; rapor bunu her yanıtta söyler, karar önerisini "kalibre edilmedi" diye işaretler.
+        kaynak_sayi = {"sentetik": 0, "gercek": 0}
+        for k in kayitlar:
+            kaynak_sayi["gercek" if k.get("kaynak") == "gercek" else "sentetik"] += 1
+        gercek_payi = kaynak_sayi["gercek"] / len(kayitlar) if kayitlar else 0.0
+        veri_kaynagi = {
+            **kaynak_sayi,
+            "gercekPayi": round(gercek_payi, 3),
+            "kalibre": gercek_payi >= 0.8 and kaynak_sayi["gercek"] >= 200,
+            "not": ("Sonuçlar gerçek arıza kayıtlarından hesaplandı." if gercek_payi >= 0.8 and kaynak_sayi["gercek"] >= 200 else
+                    "Kayıtların çoğu sentetik (Arıza Defteri üreticisi). β, sınıf ve bakım aralığı yöntemi gösterir; gerçek ekipman için "
+                    "karar vermeden önce en az bir yıllık gerçek arıza kaydıyla yeniden hesaplanmalı ve kör tahmin (geri test) sonucu kontrol edilmeli."),
+        }
         return {
             "olusturma": datetime.fromtimestamp(an, TR).isoformat(timespec="seconds"),
             "donemGun": self.gun,
             "kayit": len(kayitlar),
+            "veriKaynagi": veri_kaynagi,
             "plansizCarpan": self.plansiz_carpan,
             "yontem": "Güç yasası süreci (Crow-AMSAA), bakım döngüsü başına minimal onarım; β için %90 profil olabilirlik aralığı. Bakım aralığı: periyodik bakım + minimal onarım maliyet oranı (Barlow-Hunter), maliyet birimi duruş dakikası; plansız duruş planlıdan " + f"{self.plansiz_carpan:g} kat pahalı sayılır.",
             "turler": turler,
@@ -118,4 +133,4 @@ class Analizci:
     def ozet(self) -> dict:
         r = self.rapor()
         sayi = {s: sum(1 for t in r["turler"] if t["sinif"] == s) for s in ("asinma", "rastgele", "erken", "yetersiz")}
-        return {"olusturma": r["olusturma"], "siniflar": sayi, "tipler": r["tipler"]}
+        return {"olusturma": r["olusturma"], "siniflar": sayi, "tipler": r["tipler"], "veriKaynagi": r.get("veriKaynagi")}

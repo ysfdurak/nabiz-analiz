@@ -14,7 +14,7 @@ Son güncelleme: 24 Kasım 2026 (V1, Nabız V2'nin parçası).
 | **Kimin için** | Bakım şefi, depo yöneticisi. Ekranı Nabız'da ("Analiz" sekmesi, A3 taslakları). |
 | **Dil** | Python 3.13: FastAPI, scipy, numpy, MCP Python SDK |
 | **Adres** | Yalnız iç ağ: `http://nabiz-analiz:8000` |
-| **Depo** | github.com/ysfdurak/nabiz-analiz **[doğrulanacak: henüz gönderilmedi]** |
+| **Depo** | github.com/ysfdurak/nabiz-analiz (doğrulandı 1 Aralık 2026; güncel durum: `DURUM.md`) |
 
 ## 2. Sorun ve verdiğim kararlar
 
