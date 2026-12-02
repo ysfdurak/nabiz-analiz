@@ -6,7 +6,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | sürüm numarası yok, yayın tarihleri sürüm notlarında / commit geçmişinde |
-| **Son doğrulama** | 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
+| **Son doğrulama** | 2026-12-02 · kıyas: Crow-AMSAA ayrı kütüphaneyle 6 basamak aynı, bakım aralığı kapalı çözümle aynı; 34 test (docs/KIYAS.md) |
 | **Test** | `pytest -q` |
 | **Demo** | yok: Nabız içinden “Analiz” ekranıyla açılır |
 | **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d` |
