@@ -187,6 +187,13 @@ surum 4-5'te kör deneme 23-24/24 doğruydu ve öneriler "forklift 30 → 12-13,
 
 Örneklem (24 Kasım 2026, yerel): Arıza Defteri (360 gün) → Nabız Analiz → Nabız "Analiz" ve A3 ekranları açıldı, tablo yukarıdaki gibi. Güvenlik taraması (`tara.py --audit`, `pip-audit` dahil) temiz. Docker derlemesi **[doğrulanacak]**.
 
+## 7b. Kıyas: ayrı yazılmış kütüphaneyle (2 Aralık 2026)
+
+Ayrıntı: [KIYAS.md](KIYAS.md). Crow-AMSAA tahmini `reliability` kütüphanesiyle 5 vakada 6 basamak aynı. Bakım aralığı
+Barlow-Hunter kapalı çözümüyle aynı; kütüphanenin `optimal_replacement_time(q=1)` fonksiyonunda maliyetlerin yer
+değiştirdiği görüldü (test bunu kanıtlar). Mülakat cümlesi: "Referansla ayrıştığımda kapalı formüle ve kaynak koda
+baktım; hata referanstaydı."
+
 ## 8. Bilinen sınırlar
 
 - Sınıflandırma takvim günüyle. Çalışma saati ekseni de var (V3) ama bu veride sınıflandırmayı iyileştirmedi; politika karşılaştırmasında kullanılıyor.
@@ -250,3 +257,4 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 | 26.11.2026 | Rastgele sınıfındaki türler bakım aralığı hesabında β = 1 alınır (streç önerisi artık çarpana göre oynamıyor); sınıra dayanan öneri `sinirda` alanıyla işaretlenir. Duyarlılık tablosu yenilendi; 21 test. |
 | 25.11.2026 | İlk CI: çalışma bağımlılıkları da kurulur (requirements-dev yalnız pytest içeriyordu); Dependabot yalnız Python yama sürümü önerir. Plansız duruş çarpanı duyarlılık tablosu (×1-×4); üst sınıra dayanan öneri gerekçede belirtilir (+1 test kontrolü). |
 | 24.11.2026 | V1: güç yasası tahmini (profil olabilirlik, %90 aralık), sınıflandırma, Barlow-Hunter bakım aralığı, Arıza Defteri istemcisi, saatlik önbellek, FastAPI + MCP (3 salt okuma aracı), güvenlik katmanı (Python şablonuyla aynı), özetle sabit bağımlılıklar, 20 test (kör deneme dahil), Docker ve kurulum betiği. Güvenlik taraması ve `pip-audit` temiz. |
+| 02.12.2026 | Kıyas: `reliability` 0.9.0 ile Crow-AMSAA 6 basamak aynı; bakım aralığı kapalı çözümle aynı, kütüphanede q=1 maliyet yer değiştirmesi bulundu; `tests/test_kiyas_referans.py`, `tools/kiyas_reliability.py`, docs/KIYAS.md |
