@@ -24,3 +24,15 @@ Konteyner: `python:3.13.18-slim-trixie`, root olmayan kullanıcı, salt okunur k
 ## Güncelleme
 
 `bash ~/ysfdurak.com/sunucu/kurulum-nabiz-analiz.sh`. Bağımlılıklar `requirements.txt`'te özetle sabit olduğu için Dependabot PR'ı gelmeden sürüm değişmez.
+
+## Yapay zekâ bağlantısı (MCP) ve dışarıya giden veri
+
+MCP için ayrı bir "MCP'siz sürüm" yoktur: tek paket, bağlantı bir ayarla açılır. Kurum kurulumunda varsayılan **kapalıdır**;
+açma kararı kurumun BT'sinindir (yapay zekâ kullanım politikasına bakın).
+
+| Durum | Nasıl | Dışarıya ne gider |
+|---|---|---|
+| Kapalı (varsayılan) | Ayar yazılmaz | Hiçbir şey. `/mcp` 404 döner; yapay zekâ aracı sunucuya bağlanamaz. |
+| Açık | `MCP_ENABLED=true` ve `MCP_ANAHTARLARI` (en az 32 karakter) | Yalnız kurumun bağladığı yapay zekâ istemcisi (ör. Claude) bir araç çağırdığında, o aracın döndürdüğü kayıtlar o istemciye gider. Sunucu kendiliğinden hiçbir yere veri göndermez. Araç listesi: README → MCP. |
+
+Kapalı kipin testi CI'da koşar (`/mcp` → 404). Portföy demosu (ysfdurak.com) bağlantıyı açık çalıştırır.
