@@ -1,0 +1,28 @@
+# Nabız Analiz · kurumun kendi sunucusunda (kurulum/KURULUM.md).
+#   cp .env.ornek .env && nano .env && docker compose up -d
+# Uygulama yalnız 127.0.0.1:8000 (PORT_DIS) dinler; dışarıya HTTPS'i ters vekil açar.
+# Sertleştirme: kök dosya sistemi salt okunur, yazma yalnız veri birimi ve /tmp, Linux yetkileri kapalı, bellek sınırlı.
+name: nabiz-analiz
+services:
+  nabiz-analiz:
+    init: true
+    container_name: nabiz-analiz
+    env_file: .env
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+    - /tmp:size=64m,mode=1777
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    mem_limit: 384m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: ghcr.io/ysfdurak/nabiz-analiz:${SURUM:-latest}
+    ports:
+    - 127.0.0.1:${PORT_DIS:-8000}:8000
