@@ -13,5 +13,6 @@ jobs:
     with:
       ad: "Nabız Analiz"
       port: '8000'
+      yollar: /healthz
       duman_ortami: |
         ARIZA_DEFTERI_URL=http://ariza-defteri:8080
