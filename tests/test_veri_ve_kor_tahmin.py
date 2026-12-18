@@ -102,3 +102,58 @@ def test_veri_kaynagi_ve_kalibrasyon_uyarisi(ornek, sahte_kaynak):
     assert a.ozet()["veriKaynagi"] == vk, "özet de aynı uyarıyı taşır"
     gercek = {**ornek, "kayitlar": [{**k, "kaynak": "gercek"} for k in ornek["kayitlar"]]}
     assert Analizci(sahte_kaynak(gercek)).rapor()["veriKaynagi"]["kalibre"] is True
+
+
+def test_ayni_arizanin_ikinci_acik_kaydi_ve_iptal_tek_sayilir(sahte_kaynak):
+    """Arıza Defteri 0.5.0 (18 Aralık 2026): aynı ekipmanda aynı türden üst üste açılan ikinci kayıt kabul edilir ama
+    göstergelerde tek arıza sayılır (analiz.js cakisanlariBirlestir); iptal edilen kayıt hiç sayılmaz. Analiz de öyle saymalı,
+    yoksa arıza sayısı ve β Arıza Defteri'nden farklı çıkar."""
+    from analiz.veri import cakisanlari_birlestir, zaman
+    ilk, ikinci = kayit("FL-01", "forklift", "ariza", "FL-HID", 15, 9, sure=30), kayit("FL-01", "forklift", "ariza", "FL-HID", 15, 9, sure=50)
+    ikinci["baslangic"] = ikinci["baslangic"].replace("T09:00", "T09:10")   # ilki sürerken ikinci bildirim
+    iptal = {**kayit("FL-01", "forklift", "ariza", "FL-HID", 25, 9), "durum": "iptal"}
+    k = [
+        kayit("FL-01", "forklift", "planli", "FL-PLN", 5, 9),
+        ilk, ikinci, iptal,
+        kayit("FL-01", "forklift", "ariza", "FL-HID", 20, 9),   # ayrı arıza (öncekiler kapandıktan sonra)
+        kayit("FL-01", "forklift", "planli", "FL-PLN", 35, 9),
+    ]
+    son = zaman(k[-1]["baslangic"]) + 10 * GUN
+    tek = cakisanlari_birlestir(k)
+    d = donguler(tek, {"FL-01": "forklift"}, son)
+    assert d[("forklift", "FL-HID")][0] == (30.0, [10.0, 15.0]), d
+    tur, _ = ortalama_sureler(tek)
+    assert tur == {"FL-HID": 45.0}   # birleşen arıza 09:00–10:00 (60 dk) ve 30 dk'lık ayrı arıza
+    # Servis de birleştirir: rapor, Arıza Defteri'nin saydığı arızayı sayar
+    ana = {"ekipmanlar": [{"kod": "FL-01", "tip": "forklift"}], "arizaTurleri": [{"kod": "FL-HID", "ad": "Hidrolik", "kayip": "ariza"}], "tipler": {"forklift": {"ad": "Forklift", "bakimGun": 30}}}
+    a = Analizci(sahte_kaynak({"anaVeriler": ana, "kayitlar": k}), saat=lambda: son)
+    r = a.rapor()
+    assert {t["tur"]: t["n"] for t in r["turler"]}["FL-HID"] == 2
+    assert r["kayit"] == 4 and r["birlesenKayit"] == 1 and r["iptalKayit"] == 1
+
+
+def test_kesilen_liste_pencerelerle_okunur_sigmazsa_hata():
+    """Arıza Defteri /v1/arizalar 2000 kayıtta keser (yeniden eskiye) ve devamiVar der. Kesilen liste eski döngüleri
+    arızasız gösterirdi: istemci pencerelerle tamamını okur, okuyamazsa hata verir (sessiz eksik analiz yok)."""
+    from datetime import date
+    import httpx
+    from analiz.istemci import AnaKaynak, DisServisHatasi
+
+    def sunucu(cok):
+        istekler = []
+        def isle(r):
+            q = dict(r.url.params); istekler.append(q)
+            if "gun" in q:   # ilk istek: toplam 2500, liste kesildi
+                return httpx.Response(200, json={"toplam": 2500, "limit": 2000, "devamiVar": True, "kayitlar": [{"id": f"Y{i}"} for i in range(2000)]})
+            n = 2500 if cok else 10
+            return httpx.Response(200, json={"toplam": n, "limit": 2000, "devamiVar": n > 2000, "kayitlar": [{"id": f'{q["bas"]}-{i}'} for i in range(min(n, 2000))]})
+        return AnaKaynak("http://x", istemci=httpx.Client(transport=httpx.MockTransport(isle))), istekler
+
+    k, ist = sunucu(cok=False)
+    r = k.kayitlar(365, ["SR-01"], bugun=date(2026, 12, 18))
+    pencereler = [(q["bas"], q["bit"]) for q in ist if "bas" in q]
+    assert pencereler[0][0] == "2025-12-19" and pencereler[-1][1] == "2026-12-18" and len(pencereler) == 5
+    assert len(r) == 50 and not any(x["id"].startswith("Y") for x in r)
+    k, _ = sunucu(cok=True)
+    with pytest.raises(DisServisHatasi, match="eksik veriyle"):
+        k.kayitlar(365, ["SR-01"], bugun=date(2026, 12, 18))

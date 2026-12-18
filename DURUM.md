@@ -6,7 +6,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | sürüm numarası yok, yayın tarihleri sürüm notlarında / commit geçmişinde |
-| **Son doğrulama** | 2026-12-02 · kıyas: Crow-AMSAA ayrı kütüphaneyle 6 basamak aynı, bakım aralığı kapalı çözümle aynı; 34 test (docs/KIYAS.md) |
+| **Son doğrulama** | 2026-12-18 · gece ön testi: Arıza Defteri 0.5.0 ile canlı uyum (yerelde iki servis), çift kayıt ve iptal Arıza Defteri gibi sayılıyor; β (eşit döngülü kapalı biçim MLE) ve bakım aralığı (Barlow-Hunter kapalı çözüm) bağımsız hesapla aynı; 36 test; liste 2000 kayıtta kesilirse 90 günlük pencerelerle okunur · önceki: 2026-12-02 · kıyas: Crow-AMSAA ayrı kütüphaneyle 6 basamak aynı, bakım aralığı kapalı çözümle aynı; 34 test (docs/KIYAS.md) |
 | **Test** | `pytest -q` |
 | **Demo** | yok: Nabız içinden “Analiz” ekranıyla açılır |
 | **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d` |
