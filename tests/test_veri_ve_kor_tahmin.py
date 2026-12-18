@@ -130,3 +130,30 @@ def test_ayni_arizanin_ikinci_acik_kaydi_ve_iptal_tek_sayilir(sahte_kaynak):
     r = a.rapor()
     assert {t["tur"]: t["n"] for t in r["turler"]}["FL-HID"] == 2
     assert r["kayit"] == 4 and r["birlesenKayit"] == 1 and r["iptalKayit"] == 1
+
+
+def test_kesilen_liste_pencerelerle_okunur_sigmazsa_hata():
+    """Arıza Defteri /v1/arizalar 2000 kayıtta keser (yeniden eskiye) ve devamiVar der. Kesilen liste eski döngüleri
+    arızasız gösterirdi: istemci pencerelerle tamamını okur, okuyamazsa hata verir (sessiz eksik analiz yok)."""
+    from datetime import date
+    import httpx
+    from analiz.istemci import AnaKaynak, DisServisHatasi
+
+    def sunucu(cok):
+        istekler = []
+        def isle(r):
+            q = dict(r.url.params); istekler.append(q)
+            if "gun" in q:   # ilk istek: toplam 2500, liste kesildi
+                return httpx.Response(200, json={"toplam": 2500, "limit": 2000, "devamiVar": True, "kayitlar": [{"id": f"Y{i}"} for i in range(2000)]})
+            n = 2500 if cok else 10
+            return httpx.Response(200, json={"toplam": n, "limit": 2000, "devamiVar": n > 2000, "kayitlar": [{"id": f'{q["bas"]}-{i}'} for i in range(min(n, 2000))]})
+        return AnaKaynak("http://x", istemci=httpx.Client(transport=httpx.MockTransport(isle))), istekler
+
+    k, ist = sunucu(cok=False)
+    r = k.kayitlar(365, ["SR-01"], bugun=date(2026, 12, 18))
+    pencereler = [(q["bas"], q["bit"]) for q in ist if "bas" in q]
+    assert pencereler[0][0] == "2025-12-19" and pencereler[-1][1] == "2026-12-18" and len(pencereler) == 5
+    assert len(r) == 50 and not any(x["id"].startswith("Y") for x in r)
+    k, _ = sunucu(cok=True)
+    with pytest.raises(DisServisHatasi, match="eksik veriyle"):
+        k.kayitlar(365, ["SR-01"], bugun=date(2026, 12, 18))
