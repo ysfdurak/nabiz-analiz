@@ -99,6 +99,50 @@ def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: 
     return dict(sonuc)
 
 
+def _bitis(k: dict) -> float | None:
+    """Kaydın bitişi (sn). Açık kayıt None; bitis alanı yoksa başlangıç + süre."""
+    if k.get("bitis"):
+        return zaman(k["bitis"])
+    if k.get("sure_dk") is not None and k.get("durum") != "acik":
+        return zaman(k["baslangic"]) + k["sure_dk"] * 60
+    return None
+
+
+def cakisanlari_birlestir(kayitlar: list[dict]) -> list[dict]:
+    """Arıza Defteri'nin sayım kuralı (src/cekirdek/analiz.js cakisanlariBirlestir, 18 Aralık 2026): aynı ekipmanda aynı
+    türden, öncekisi sürerken açılan kayıt ayrı arıza değildir; küme ilk kaydın başlangıcından son bitişe tek arıza sayılır.
+    İptal edilen kayıt (durum: iptal) hiç sayılmaz. Planlı bakım birleştirilmez. Sıra ve öteki kayıtlar değişmez."""
+    gecerli = [k for k in kayitlar if k.get("durum") != "iptal" and not k.get("iptal")]
+    sirali = sorted((k for k in gecerli if k["kayip"]["kod"] != "planli"), key=lambda k: (zaman(k["baslangic"]), str(k.get("id", ""))))
+    son: dict[str, dict] = {}
+    kume_bas: dict[int, dict] = {}
+    katilan: set[int] = set()
+    for k in sirali:
+        a = f'{k["ekipman"]["kod"]}|{k["tur"]["kod"]}'
+        c, bas, bit = son.get(a), zaman(k["baslangic"]), _bitis(k)
+        if c and (c["bit"] is None or bas < c["bit"]):
+            c["uyeler"].append(k)
+            c["bit"] = None if c["bit"] is None or bit is None else max(c["bit"], bit)
+            katilan.add(id(k))
+            continue
+        yeni = {"bas": bas, "bit": bit, "uyeler": [k]}
+        son[a] = yeni
+        kume_bas[id(k)] = yeni
+    if not katilan:
+        return gecerli
+    sonuc = []
+    for k in gecerli:
+        if id(k) in katilan:
+            continue
+        c = kume_bas.get(id(k))
+        if not c or len(c["uyeler"]) == 1:
+            sonuc.append(k)
+            continue
+        sure = None if c["bit"] is None else max(1, round((c["bit"] - c["bas"]) / 60))
+        sonuc.append({**k, "sure_dk": sure, "birlesen": [x.get("id") for x in c["uyeler"][1:]]})
+    return sonuc
+
+
 def ortalama_sureler(kayitlar: list[dict]) -> tuple[dict[str, float], dict[str, float]]:
     """Arıza türü başına ve (planlı bakım için) ekipman tipi başına ortalama duruş dakikası (yalnız kapanmış kayıtlar)."""
     tur_t: dict[str, list[int]] = defaultdict(list)

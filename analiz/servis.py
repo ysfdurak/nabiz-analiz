@@ -10,7 +10,7 @@ from .guvenilirlik import GucYasasi, en_iyi_aralik, guc_yasasi_tahmin, sayac_kar
 from .istemci import AnaKaynak, DisServisHatasi
 from collections import defaultdict
 
-from .veri import KullanimSaati, donguler, ortalama_sureler
+from .veri import KullanimSaati, cakisanlari_birlestir, donguler, ortalama_sureler
 
 TR = timezone(timedelta(hours=3))
 YORUM = {
@@ -53,7 +53,11 @@ class Analizci:
     def _hesapla(self) -> dict:
         ana = self.kaynak.ana_veriler()
         tipler = {e["kod"]: e["tip"] for e in ana["ekipmanlar"]}
-        kayitlar = self.kaynak.kayitlar(self.gun, list(tipler))
+        ham = self.kaynak.kayitlar(self.gun, list(tipler))
+        # Arıza Defteri'nin saydığı gibi: iptal edilen kayıt yok, aynı arızanın ikinci açık kaydı tek arıza (0.5.0)
+        kayitlar = cakisanlari_birlestir(ham)
+        iptal = sum(1 for k in ham if k.get("durum") == "iptal" or k.get("iptal"))
+        birlesen = len(ham) - iptal - len(kayitlar)
         an = self.saat()
         d = donguler(kayitlar, tipler, an)
         tur_sure, bakim_sure = ortalama_sureler(kayitlar)
@@ -117,6 +121,8 @@ class Analizci:
             "olusturma": datetime.fromtimestamp(an, TR).isoformat(timespec="seconds"),
             "donemGun": self.gun,
             "kayit": len(kayitlar),
+            "birlesenKayit": birlesen,
+            "iptalKayit": iptal,
             "veriKaynagi": veri_kaynagi,
             "plansizCarpan": self.plansiz_carpan,
             "yontem": "Güç yasası süreci (Crow-AMSAA), bakım döngüsü başına minimal onarım; β için %90 profil olabilirlik aralığı. Bakım aralığı: periyodik bakım + minimal onarım maliyet oranı (Barlow-Hunter), maliyet birimi duruş dakikası; plansız duruş planlıdan " + f"{self.plansiz_carpan:g} kat pahalı sayılır.",

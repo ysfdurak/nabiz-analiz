@@ -102,3 +102,31 @@ def test_veri_kaynagi_ve_kalibrasyon_uyarisi(ornek, sahte_kaynak):
     assert a.ozet()["veriKaynagi"] == vk, "özet de aynı uyarıyı taşır"
     gercek = {**ornek, "kayitlar": [{**k, "kaynak": "gercek"} for k in ornek["kayitlar"]]}
     assert Analizci(sahte_kaynak(gercek)).rapor()["veriKaynagi"]["kalibre"] is True
+
+
+def test_ayni_arizanin_ikinci_acik_kaydi_ve_iptal_tek_sayilir(sahte_kaynak):
+    """Arıza Defteri 0.5.0 (18 Aralık 2026): aynı ekipmanda aynı türden üst üste açılan ikinci kayıt kabul edilir ama
+    göstergelerde tek arıza sayılır (analiz.js cakisanlariBirlestir); iptal edilen kayıt hiç sayılmaz. Analiz de öyle saymalı,
+    yoksa arıza sayısı ve β Arıza Defteri'nden farklı çıkar."""
+    from analiz.veri import cakisanlari_birlestir, zaman
+    ilk, ikinci = kayit("FL-01", "forklift", "ariza", "FL-HID", 15, 9, sure=30), kayit("FL-01", "forklift", "ariza", "FL-HID", 15, 9, sure=50)
+    ikinci["baslangic"] = ikinci["baslangic"].replace("T09:00", "T09:10")   # ilki sürerken ikinci bildirim
+    iptal = {**kayit("FL-01", "forklift", "ariza", "FL-HID", 25, 9), "durum": "iptal"}
+    k = [
+        kayit("FL-01", "forklift", "planli", "FL-PLN", 5, 9),
+        ilk, ikinci, iptal,
+        kayit("FL-01", "forklift", "ariza", "FL-HID", 20, 9),   # ayrı arıza (öncekiler kapandıktan sonra)
+        kayit("FL-01", "forklift", "planli", "FL-PLN", 35, 9),
+    ]
+    son = zaman(k[-1]["baslangic"]) + 10 * GUN
+    tek = cakisanlari_birlestir(k)
+    d = donguler(tek, {"FL-01": "forklift"}, son)
+    assert d[("forklift", "FL-HID")][0] == (30.0, [10.0, 15.0]), d
+    tur, _ = ortalama_sureler(tek)
+    assert tur == {"FL-HID": 45.0}   # birleşen arıza 09:00–10:00 (60 dk) ve 30 dk'lık ayrı arıza
+    # Servis de birleştirir: rapor, Arıza Defteri'nin saydığı arızayı sayar
+    ana = {"ekipmanlar": [{"kod": "FL-01", "tip": "forklift"}], "arizaTurleri": [{"kod": "FL-HID", "ad": "Hidrolik", "kayip": "ariza"}], "tipler": {"forklift": {"ad": "Forklift", "bakimGun": 30}}}
+    a = Analizci(sahte_kaynak({"anaVeriler": ana, "kayitlar": k}), saat=lambda: son)
+    r = a.rapor()
+    assert {t["tur"]: t["n"] for t in r["turler"]}["FL-HID"] == 2
+    assert r["kayit"] == 4 and r["birlesenKayit"] == 1 and r["iptalKayit"] == 1
