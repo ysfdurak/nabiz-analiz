@@ -10,7 +10,7 @@ from .guvenilirlik import GucYasasi, en_iyi_aralik, guc_yasasi_tahmin, sayac_kar
 from .istemci import AnaKaynak, DisServisHatasi
 from collections import defaultdict
 
-from .veri import KullanimSaati, cakisanlari_birlestir, donguler, ortalama_sureler
+from .veri import KullanimSaati, cakisanlari_birlestir, dongu_disi, donguler, ortalama_sureler
 
 TR = timezone(timedelta(hours=3))
 YORUM = {
@@ -60,6 +60,7 @@ class Analizci:
         birlesen = len(ham) - iptal - len(kayitlar)
         an = self.saat()
         d = donguler(kayitlar, tipler, an)
+        disarida = dongu_disi(kayitlar, tipler, an)
         tur_sure, bakim_sure = ortalama_sureler(kayitlar)
         # Kullanım ekseni (V3): vardiya üretimi varsa çalışma saatine göre döngüler, sayaç önerisi için
         uretim = self.kaynak.uretim(self.gun, list(tipler)) if hasattr(self.kaynak, "uretim") else []
@@ -83,6 +84,8 @@ class Analizci:
             turler.append({
                 "tur": tur, "ad": b.get("ad", tur), "tip": tip, "kayip": b.get("kayip"), **m.sozluk(),
                 "ortSureDk": round(tur_sure.get(tur, 0.0), 1), "yorum": YORUM[m.sinif],
+                # İlk bakımdan önceki arıza n'e girmez; Arıza Defteri onu da sayar, fark ekranda yazılır (19 Aralık 2026)
+                "donguDisi": disarida.get((tip, tur), 0),
             })
 
         tip_sonuc = []
@@ -123,6 +126,7 @@ class Analizci:
             "kayit": len(kayitlar),
             "birlesenKayit": birlesen,
             "iptalKayit": iptal,
+            "donguDisi": sum(disarida.values()),
             "veriKaynagi": veri_kaynagi,
             "plansizCarpan": self.plansiz_carpan,
             "yontem": "Güç yasası süreci (Crow-AMSAA), bakım döngüsü başına minimal onarım; β için %90 profil olabilirlik aralığı. Bakım aralığı: periyodik bakım + minimal onarım maliyet oranı (Barlow-Hunter), maliyet birimi duruş dakikası; plansız duruş planlıdan " + f"{self.plansiz_carpan:g} kat pahalı sayılır.",

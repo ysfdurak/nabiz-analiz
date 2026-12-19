@@ -204,6 +204,7 @@ baktım; hata referanstaydı."
 - Bakım aralığı tüm tip için tek değer. Ekipman başına (yaşlı forklifte daha sık) öneri yok.
 - Maliyet duruş dakikası. Parça ve işçilik maliyeti yok.
 - Duyarlılık analizi ekranda yok (`PLANSIZ_CARPAN` sabit).
+- İlk planlı bakımdan önceki arıza bir döngüye ait değildir, β ve aralık hesabına girmez. Arıza Defteri onu sayar; fark kaybolmasın diye yanıtta `donguDisi` (tür başına ve toplam) var, Nabız "47 arıza (2'si ilk bakımdan önce, hesaba girmedi)" yazar (19 Aralık 2026 kararı). Neden hesaba katmıyoruz: başlangıcı bilinmeyen bir döngünün süresi yok; ekipmanın devreye alma tarihini döngü başı saymak bir seçenek, ama devreye almadan sonraki ilk bakım çoğu zaman alıştırma bakımıdır, erken arıza sınıfını bozar.
 
 ## 9. Mülakat soruları
 
@@ -251,6 +252,7 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 
 | Tarih | Değişiklik |
 | --- | --- |
+| 19.12.2026 | Yanıta `donguDisi`: ilk bakımdan önceki (ya da bakımı olmayan ekipmandaki) arıza sayısı, tür başına ve toplam (`veri.dongu_disi`). Nabız bu sayıyı arıza sayısının yanında yazar. 39 test. |
 | 26.11.2026 | Gerçek sıklık (Arıza Defteri surum 6): veri sahadakinin 10-20 katıydı, düzeltildi. Analiz dönemi 3 yıl (`ANALIZ_GUN=1095`); test verisi `ariza-defteri-3yil.json.gz`. Kör deneme 15/22 + 2 yetersiz; öneriler "kısalt"tan "mevcut yeterli"ye döndü (yalnız sorter kısalt). Testler gerçek sıklığa göre yeniden yazıldı. 23 test. |
 | 26.11.2026 | Arıza Defteri surum 5 (akü şarjı arıza sayılmıyor): test verisi ve tablolar yenilendi. Kör deneme takvimde 24/24; SR-ACL yanılgısı kayboldu (çoklu karşılaştırma açıklamasını destekliyor). Streç testi sabit sayı yerine aralık (30-90 gün). 23 test. |
 | 26.11.2026 | V3: kullanım ekseni (`KullanimSaati`, Arıza Defteri vardiya üretiminden) ve takvim-sayaç karşılaştırması (`sayac_karsilastir`, tip başına `sayac` alanı). Kör deneme surum 4 verisiyle yenilendi (takvim 23/24, çalışma saati 22/24). SR-ACL açıklaması düzeltildi (çalışma saati düzeltmedi; küçük örneklem + çoklu karşılaştırma). Kör deneme testi "sınıf doğru, tahmin ±%35"; test verisi `tools/ornek_al.py` ile yeniden üretilir. 23 test. |
