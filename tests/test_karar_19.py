@@ -49,3 +49,14 @@ def test_dongu_disi_yokken_sifir():
     r = Analizci(SahteKaynak({"anaVeriler": ANA, "kayitlar": k}), saat=lambda: son).rapor()
     assert {t["tur"]: t["donguDisi"] for t in r["turler"]}["FL-HID"] == 0
     assert r["donguDisi"] == 0
+
+
+def test_mcp_talimati_kurumda_sentetik_demez():
+    """Arıza Defteri'nde 18 Aralık'ta düzeltilen hatanın tekrarı (MCP turu, 19 Aralık 2026)."""
+    from analiz import app
+    from analiz.config import yukle
+    kurum = yukle({"ARIZA_DEFTERI_URL": "http://x:8080", "SENTETIK": "false"})
+    demo = yukle({"ARIZA_DEFTERI_URL": "http://x:8080"})
+    assert kurum.sentetik is False and demo.sentetik is True
+    assert "SENTETİK" not in app.TALIMAT_KURUM and "gerçek" in app.TALIMAT_KURUM
+    assert "SENTETİK" in app.TALIMAT_DEMO
