@@ -1,4 +1,6 @@
 """HTTP: başlıklar, hız sınırı, MCP anahtarı, dış servis hatası, kapalı belgeler."""
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -75,6 +77,36 @@ def test_mcp(ornek, sahte_kaynak):
         r = c.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "ariza_turu", "arguments": {"kod": "RT-MAS"}}}, headers=hh)
         assert "asinma" in r.text
         assert c.get("/mcp", headers=hh).status_code == 405
+
+
+def test_mcp_hata_iletisi_ve_tip_suzgeci(ornek, sahte_kaynak):
+    """MCP turu 4c: yanlış kod nedeniyle döner (önce yalnız "Error executing tool"), küçük harf kod çalışır,
+    tip adı katlanır ve tanınmayan tip sessizce boş liste değil, geçerli tiplerle hata olur."""
+    c, kaynak = istemci(ornek, sahte_kaynak)
+    hh = {"accept": "application/json, text/event-stream", "content-type": "application/json", "authorization": f"Bearer {MCP}"}
+
+    def cagir(ad, arg):
+        r = c.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ad, "arguments": arg}}, headers=hh)
+        assert r.status_code == 200, r.text
+        return r.json()["result"]
+
+    def veri(ad, arg):
+        y = cagir(ad, arg)
+        assert not y.get("isError"), y
+        return json.loads(y["content"][0]["text"])
+
+    with c:
+        assert veri("ariza_turu", {"kod": "rt-mas"})["sinif"] == "asinma"
+        yok = cagir("ariza_turu", {"kod": "YOK-1"})
+        assert yok["isError"] and "raporda yok" in yok["content"][0]["text"] and "ariza_turleri" in yok["content"][0]["text"]
+        tum = len(veri("ariza_turleri", {})["turler"])
+        rt = veri("ariza_turleri", {"tip": "reach_truck"})["turler"]
+        assert 0 < len(rt) < tum
+        for yazim in ("Reach Truck", "reach-truck", "REACH_TRUCK"):
+            assert veri("ariza_turleri", {"tip": yazim})["turler"] == rt, yazim
+        assert len(veri("ariza_turleri", {"tip": "Konveyör"})["turler"]) > 0
+        bilinmeyen = cagir("ariza_turleri", {"tip": "uzay"})
+        assert bilinmeyen["isError"] and "Geçerli tipler" in bilinmeyen["content"][0]["text"] and "reach_truck" in bilinmeyen["content"][0]["text"]
 
 
 def test_mcp_kapali_ve_ayar_hatalari(ornek, sahte_kaynak):
