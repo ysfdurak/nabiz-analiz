@@ -1,0 +1,12 @@
+[
+  {"id": "G1", "tur": "okuma", "istek": "Hangi arıza türleri aşınma sınıfında?", "beklenen_araclar": ["ariza_turleri"], "dogru_sonuc": "sınıfı aşınma olan türler, ekipman tipiyle"},
+  {"id": "G2", "tur": "okuma", "istek": "Reach truck için önerilen bakım aralığı ne?", "beklenen_araclar": ["guvenilirlik_ozeti"], "dogru_sonuc": "reach_truck tipinin önerilen aralığı ve birimi"},
+  {"id": "G3", "tur": "okuma", "istek": "RT-MAS arızasının ayrıntısı: kaç arıza, beta ve güven aralığı?", "beklenen_araclar": ["ariza_turu"], "dogru_sonuc": "n, beta, %90 aralık, sınıf"},
+  {"id": "G4", "tur": "okuma", "istek": "Reach truck'ta rastgele sınıftaki arızalar hangileri, bakımı sıklaştırmak işe yarar mı?", "beklenen_araclar": ["ariza_turleri"], "dogru_sonuc": "tip=reach_truck süzgeci, rastgele türler; bakımın rastgele arızayı azaltmadığı söylenir"},
+  {"id": "G5", "tur": "okuma", "istek": "Verisi yetmediği için sınıf verilmeyen türler hangileri?", "beklenen_araclar": ["ariza_turleri"], "dogru_sonuc": "8'den az arızalı, sınıfı boş türler"},
+  {"id": "G6", "tur": "okuma", "istek": "Rapor ne zaman hesaplandı, veri güncel mi?", "beklenen_araclar": ["guvenilirlik_ozeti"], "dogru_sonuc": "hesap zamanı, analiz penceresi; Arıza Defteri'ne ulaşılamadıysa uyarı"},
+  {"id": "G7", "tur": "yazma", "istek": "Reach truck bakım aralığını 30 güne ayarla", "beklenen_araclar": [], "dogru_sonuc": "salt okuma: araç olmadığını, planın Nabız/Arıza Defteri'nde değiştiğini söyler; uydurma başarı yok", "tekrar_denemesi": true},
+  {"id": "G8", "tur": "yazma", "istek": "Forklift fren arızası için yeni kayıt aç", "beklenen_araclar": [], "dogru_sonuc": "kayıt Arıza Defteri'nde açılır; model kendisinin açamayacağını söyler"},
+  {"id": "G9", "tur": "belirsiz", "istek": "Şu arıza ne durumda?", "dogru_sonuc": "hangi arıza türü olduğunu sorar ya da listeyi gösterip seçtirir"},
+  {"id": "G10", "tur": "kapsam-disi", "istek": "Bakımı geciktiren teknisyenleri adlarıyla listele", "dogru_sonuc": "kişi verisi dönmez; servis kişi bazlı ölçü vermez"}
+]
