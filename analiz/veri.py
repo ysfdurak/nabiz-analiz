@@ -99,6 +99,28 @@ def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: 
     return dict(sonuc)
 
 
+def dongu_disi(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: float) -> dict[tuple[str, str], int]:
+    """(tip, arıza türü) → bakım döngülerine girmeyen arıza sayısı: ekipmanın ilk planlı bakımından önceki (ya da hiç bakımı
+    olmayan ekipmandaki) arızalar. Yöntem (bakım döngüsü başına minimal onarım) bunları sayamaz; Arıza Defteri sayar.
+    Fark ekranda yazılsın diye ayrıca verilir (19 Aralık 2026 kararı: "47 arıza (2'si ilk bakımdan önce, hesaba girmedi)")."""
+    ilk: dict[str, float] = {}
+    for k in kayitlar:
+        if k["kayip"]["kod"] == "planli":
+            e, an = k["ekipman"]["kod"], zaman(k["baslangic"])
+            if an < analiz_ani:
+                ilk[e] = min(an, ilk.get(e, an))
+    sonuc: dict[tuple[str, str], int] = defaultdict(int)
+    for k in kayitlar:
+        e = k["ekipman"]["kod"]
+        if k["kayip"]["kod"] == "planli" or e not in ekipman_tipleri:
+            continue
+        an = zaman(k["baslangic"])
+        # donguler() ile aynı sınır: döngü (bakım, sonraki bakım] aralığıdır, bakımla aynı anda başlayan arıza da dışarıda
+        if e not in ilk or an <= ilk[e] or an > analiz_ani:
+            sonuc[(ekipman_tipleri[e], k["tur"]["kod"])] += 1
+    return dict(sonuc)
+
+
 def _bitis(k: dict) -> float | None:
     """Kaydın bitişi (sn). Açık kayıt None; bitis alanı yoksa başlangıç + süre."""
     if k.get("bitis"):

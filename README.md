@@ -13,6 +13,7 @@ Planlı bakım yalnız **aşınan** arızaları önler. Rastgele bir arızada (s
 - **Güç yasası süreci (Crow-AMSAA):** Ekipman arızada yenilenmez, onarılır. Saati sıfırlayan şey planlı bakımdır. Her bakım döngüsünde arıza yoğunluğu λ(t) = (β/η)(t/η)^(β−1) varsayılır. β ve η, bütün döngülerden en çok olabilirlikle tahmin edilir. β için %90 güven aralığı profil olabilirlikle bulunur.
 - **Sınıf:** Güven aralığı tamamen 1'in üstündeyse aşınma, altındaysa erken dönem, 1'i kesiyorsa rastgele sayılır. 8'den az arızada sınıf verilmez.
 - **Sayım:** Arıza Defteri'nin göstergeleriyle aynı kural: iptal edilen kayıt sayılmaz; aynı ekipmanda aynı türden, öncekisi sürerken açılan ikinci kayıt ayrı arıza değildir (tek arıza, süresi ilk başlangıçtan son bitişe). Raporda `birlesenKayit` ve `iptalKayit`.
+- **Döngü dışı arıza:** yöntem bakım döngüsü başına çalışır; ekipmanın ilk planlı bakımından önceki (ya da hiç bakımı olmayan ekipmandaki) arıza `n`'e girmez. Bunların sayısı tür başına ve toplamda `donguDisi` alanında verilir (19 Aralık 2026); Nabız Bakım ekranı "47 arıza (2'si ilk bakımdan önce, hesaba girmedi)" diye yazar. Arıza Defteri'nin saydığı = `n` + `donguDisi`.
 - **Bakım aralığı:** Periyodik bakım + minimal onarım (Barlow-Hunter). C(T) = (Cp + Σ Cr·(T/η)^β) / T en küçük yapılır. Maliyet birimi duruş dakikasıdır, plansız duruş planlıdan 2 kat pahalı sayılır.
 
 Ayrıntı ve kör deneme sonuçları: [docs/PROJE.md](docs/PROJE.md).

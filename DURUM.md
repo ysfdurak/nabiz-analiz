@@ -6,7 +6,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | sürüm numarası yok, yayın tarihleri sürüm notlarında / commit geçmişinde |
-| **Son doğrulama** | 2026-12-18 · gece ön testi: Arıza Defteri 0.5.0 ile canlı uyum (yerelde iki servis), çift kayıt ve iptal Arıza Defteri gibi sayılıyor; β (eşit döngülü kapalı biçim MLE) ve bakım aralığı (Barlow-Hunter kapalı çözüm) bağımsız hesapla aynı; 36 test; liste 2000 kayıtta kesilirse 90 günlük pencerelerle okunur · önceki: 2026-12-02 · kıyas: Crow-AMSAA ayrı kütüphaneyle 6 basamak aynı, bakım aralığı kapalı çözümle aynı; 34 test (docs/KIYAS.md) |
+| **Son doğrulama** | 2026-12-19 · 19 Aralık kararı: yanıta `donguDisi` (tür başına ve toplam: ilk bakımdan önceki ya da bakımı olmayan ekipmandaki arıza); 39 test (tests/test_karar_19.py: n + donguDisi = Arıza Defteri'nin saydığı); Arıza Defteri 0.6.0 (kişi alanları anahtarsız boş) ve Nabız 0.3.2 ile yerelde birlikte: 3 yıllık örnekte FL-HID 47 + 2, toplam 13 döngü dışı, Nabız Bakım ekranı metni 390/1280 px TR/EN · önceki: 2026-12-18 · gece ön testi: Arıza Defteri 0.5.0 ile canlı uyum (yerelde iki servis), çift kayıt ve iptal Arıza Defteri gibi sayılıyor; β (eşit döngülü kapalı biçim MLE) ve bakım aralığı (Barlow-Hunter kapalı çözüm) bağımsız hesapla aynı; 36 test; liste 2000 kayıtta kesilirse 90 günlük pencerelerle okunur · önceki: 2026-12-02 · kıyas: Crow-AMSAA ayrı kütüphaneyle 6 basamak aynı, bakım aralığı kapalı çözümle aynı; 34 test (docs/KIYAS.md) |
 | **Test** | `pytest -q` |
 | **Demo** | yok: Nabız içinden “Analiz” ekranıyla açılır |
 | **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d` |
