@@ -39,3 +39,25 @@ Kanıt: `tests/test_kiyas_referans.py` (10 test).
 Bağımsız referans "doğru cevap" değildir; ikinci bir görüştür. İki araç ayrıştığında hangisinin haklı olduğuna kapalı
 çözüme ya da kaynak koda bakarak karar verilir. Burada haklı olan bizdik; Sorgu Haritası ile Measure Sieve'de iki tarafın
 da hatası çıkmıştı.
+
+## 4. Gerçek arıza verisi, yayımlanmış sonuç (22 Aralık 2026)
+
+Önceki kıyaslarda veri de bizimdi. Bu kez veri de sonuç da başkasının: 41 dizel motorun supap yuvası değişim kaydı (Nelson 1995, SAS/QC belgesindeki VALVE örneği; 48 değişim, motorlar 389-761 gün izlenmiş).
+
+| | SAS/QC RELIABILITY | Nabız Analiz |
+|---|---|---|
+| Şekil (β) | 1,3996 | 1,3996 |
+| Ölçek (η, gün) | 553,643 | 553,643 |
+| %90 aralık | 1,11 – 1,77 (yayımlanan standart hatadan, normal yaklaşım) | 1,09 – 1,76 (profil olabilirlik) |
+| Karar | — | Aşınma |
+
+Kanıt: `tests/test_gercek_veri.py`.
+
+**Demo verisi sahaya benziyor mu?** Bir yıllık örnek veri, bir lojistik şirketinin yayımlanmış yıllık kaydıyla (DSV Endonezya, 2023) karşılaştırıldı:
+
+| | Yayımlanan | Arıza Defteri demosu |
+|---|---|---|
+| Forklift: arızalar arası süre / onarım | 599 saat / 85 dk | 1.284 saat / 90 dk |
+| Reach truck: arızalar arası süre / onarım | 448 saat / 95 dk | 519 saat / 158 dk |
+
+Aynı büyüklük mertebesi. Forkliftin daha seyrek bozulması (8 araç, yılda 4,3 arıza) planlı bakım yapılan depoya uyuyor; yayımlanan depo yalnız arıza olunca onarım yapıyordu. Reach truck onarımının uzunluğu RT-03'ün bilerek konan hidrolik hikâyesinden gelir. Değişiklik gerekmedi.
