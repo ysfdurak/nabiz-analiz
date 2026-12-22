@@ -167,7 +167,7 @@ def olustur(ayarlar: Ayarlar, analizci: Analizci, saat=time.monotonic):
     def mcp_yetkili(scope) -> bool:
         if not mcp_ozetleri:
             return False
-        basliklar = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+        basliklar = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         yetki = basliklar.get("authorization", "")
         sunulan = yetki[7:].strip() if yetki.lower().startswith("bearer ") else scope["path"][len("/mcp/"):]
         if not sunulan:
@@ -188,7 +188,7 @@ def olustur(ayarlar: Ayarlar, analizci: Analizci, saat=time.monotonic):
         yol = scope["path"]
         if yol == "/healthz":
             return await api(scope, receive, basliklarla)
-        basliklar = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+        basliklar = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         ip = gercek_ip((scope.get("client") or ("", 0))[0], basliklar)
         an = saat()
         k = pencere.setdefault(ip, [an, 0])
