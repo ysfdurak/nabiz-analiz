@@ -4,6 +4,7 @@ import sys
 
 import uvicorn
 
+from . import kapi
 from .app import olustur
 from .config import yukle
 from .istemci import AnaKaynak
@@ -24,7 +25,9 @@ def main() -> None:
     logging.getLogger("nabiz-analiz").info("Nabız Analiz: %s · Arıza Defteri %s · MCP %s", port, ayarlar.ariza_url, "açık" if ayarlar.mcp_acik else "kapalı")
     # Ters vekilin arkasında: X-Forwarded-For'u uvicorn değil gercek_ip yorumlar (proxy_headers kapalı).
     uvicorn.run(olustur(ayarlar, analizci), host=os.environ.get("HOST", "0.0.0.0"), port=port, proxy_headers=False,
-                server_header=False, date_header=False, log_level="info", timeout_keep_alive=5, limit_concurrency=64)
+                server_header=False, date_header=False, log_level="info", timeout_keep_alive=5,
+                # Bağlantı sınırı yalnız emniyet; yoğunluk sınırı iş kapısında (kapi.py; Emanet, 23 Aralık 2026).
+                limit_concurrency=kapi.baglanti_siniri())
 
 
 if __name__ == "__main__":
