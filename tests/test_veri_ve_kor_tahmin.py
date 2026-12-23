@@ -157,3 +157,20 @@ def test_kesilen_liste_pencerelerle_okunur_sigmazsa_hata():
     k, _ = sunucu(cok=True)
     with pytest.raises(DisServisHatasi, match="eksik veriyle"):
         k.kayitlar(365, ["SR-01"], bugun=date(2026, 12, 18))
+
+
+def test_pasif_ekipmanin_hurdada_gecen_suresi_arizasiz_sayilmaz():
+    """23 Aralık 2026: hurdaya ayrılan forkliftin son döngüsü bugüne kadar uzuyor, β düşüp bakım aralığı uzuyordu."""
+    from analiz.veri import izlem_bitisi, zaman
+    k = [
+        kayit("FL-01", "forklift", "planli", "FL-PLN", 5, 9), kayit("FL-01", "forklift", "ariza", "FL-HID", 15, 9),
+        kayit("FL-02", "forklift", "planli", "FL-PLN", 5, 9), kayit("FL-02", "forklift", "ariza", "FL-HID", 25, 9),
+    ]
+    simdi = zaman(k[0]["baslangic"]) + 365 * GUN
+    tip = {"FL-01": "forklift", "FL-02": "forklift"}
+    ekipman = [{"kod": "FL-01", "tip": "forklift"}, {"kod": "FL-02", "tip": "forklift", "pasif": True}]
+    d = donguler(k, tip, simdi, bitis=izlem_bitisi(k, ekipman))
+    assert d[("forklift", "FL-HID")] == [(365.0, [10.0]), (20.0, [20.0])]
+    # Pasife alındığı gün biliniyorsa son kayıt değil o gün esas alınır
+    ekipman[1]["pasifTarih"] = kayit("FL-02", "forklift", "ariza", "x", 40, 9)["baslangic"]
+    assert donguler(k, tip, simdi, bitis=izlem_bitisi(k, ekipman))[("forklift", "FL-HID")][1] == (35.0, [20.0])

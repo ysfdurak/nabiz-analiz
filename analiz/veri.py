@@ -65,9 +65,11 @@ class KullanimSaati:
 
 
 def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: float,
-             saat: Callable[[str, float], float] | None = None) -> dict[tuple[str, str], list[tuple[float, list[float]]]]:
+             saat: Callable[[str, float], float] | None = None,
+             bitis: dict[str, float] | None = None) -> dict[tuple[str, str], list[tuple[float, list[float]]]]:
     """(tip, arıza türü) → döngüler. Tip içindeki bütün ekipmanların döngüleri birleştirilir (ortak β, η).
-    saat verilmezse takvim (gün), verilirse kullanım ekseni: saat(ekipman, an) o ana kadar çalışılan saat."""
+    saat verilmezse takvim (gün), verilirse kullanım ekseni: saat(ekipman, an) o ana kadar çalışılan saat.
+    bitis: hizmetten çıkan ekipmanın son günü (izlem_bitisi); son döngü orada kesilir, hurdada geçen süre "arızasız" sayılmaz."""
     olc = (lambda e, an: an / GUN_SN) if saat is None else saat
     bakimlar: dict[str, list[float]] = defaultdict(list)
     arizalar: dict[str, list[tuple[str, float]]] = defaultdict(list)
@@ -84,7 +86,7 @@ def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: 
     for e, tip in ekipman_tipleri.items():
         b = sorted(bakimlar.get(e, []))
         for i, bas in enumerate(b):
-            bit = b[i + 1] if i + 1 < len(b) else analiz_ani
+            bit = b[i + 1] if i + 1 < len(b) else min(analiz_ani, (bitis or {}).get(e, analiz_ani))
             if bit <= bas:
                 continue
             if saat is not None and e not in getattr(saat, "_e", {e: 1}):
@@ -97,6 +99,18 @@ def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: 
                 ts = [max(0.0, olc(e, an) - o_bas) for t, an in arizalar.get(e, []) if t == tur and bas < an <= bit]
                 sonuc[(tip, tur)].append((T, ts))
     return dict(sonuc)
+
+
+def izlem_bitisi(kayitlar: list[dict], ekipmanlar: list[dict]) -> dict[str, float]:
+    """Pasif (hurda, satılmış) ekipman → izlemin bittiği an: pasife alındığı gün biliniyorsa o, yoksa son kaydı.
+    23 Aralık 2026: iki hurda forklift bir yıl "arızasız çalışmış" sayılınca bakım önerisi 52 günden 180 güne çıkıyordu."""
+    pasif = {e["kod"]: e.get("pasifTarih") for e in ekipmanlar if e.get("pasif")}
+    son = {kod: zaman(t) for kod, t in pasif.items() if t}
+    for k in kayitlar:
+        kod = k["ekipman"]["kod"]
+        if kod in pasif and not pasif[kod]:
+            son[kod] = max(son.get(kod, 0.0), zaman(k.get("bitis") or k["baslangic"]))
+    return son
 
 
 def dongu_disi(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: float) -> dict[tuple[str, str], int]:
