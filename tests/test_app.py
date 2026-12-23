@@ -74,6 +74,10 @@ def test_mcp(ornek, sahte_kaynak):
         araclar = r.json()["result"]["tools"]
         assert sorted(a["name"] for a in araclar) == ["ariza_turleri", "ariza_turu", "guvenilirlik_ozeti"]
         assert all(a["annotations"]["readOnlyHint"] for a in araclar)
+        # Tanınmayan alan her araçta reddedilir (MCP turu, 24 Aralık 2026)
+        for a in r.json()["result"]["tools"]:
+            y = c.post("/mcp", json={"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": a["name"], "arguments": {"boyle_bir_alan_yok": 1}}}, headers=hh).text
+            assert "boyle_bir_alan_yok" in y and '"isError":true' in y.replace(" ", ""), y
         r = c.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "ariza_turu", "arguments": {"kod": "RT-MAS"}}}, headers=hh)
         assert "asinma" in r.text
         assert c.get("/mcp", headers=hh).status_code == 405
