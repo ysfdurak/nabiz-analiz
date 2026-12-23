@@ -10,7 +10,7 @@ from .guvenilirlik import GucYasasi, en_iyi_aralik, guc_yasasi_tahmin, sayac_kar
 from .istemci import AnaKaynak, DisServisHatasi
 from collections import defaultdict
 
-from .veri import KullanimSaati, cakisanlari_birlestir, dongu_disi, donguler, ortalama_sureler
+from .veri import KullanimSaati, cakisanlari_birlestir, dongu_disi, donguler, izlem_bitisi, ortalama_sureler
 
 TR = timezone(timedelta(hours=3))
 YORUM = {
@@ -59,13 +59,14 @@ class Analizci:
         iptal = sum(1 for k in ham if k.get("durum") == "iptal" or k.get("iptal"))
         birlesen = len(ham) - iptal - len(kayitlar)
         an = self.saat()
-        d = donguler(kayitlar, tipler, an)
+        bitis = izlem_bitisi(kayitlar, ana["ekipmanlar"])
+        d = donguler(kayitlar, tipler, an, bitis=bitis)
         disarida = dongu_disi(kayitlar, tipler, an)
         tur_sure, bakim_sure = ortalama_sureler(kayitlar)
         # Kullanım ekseni (V3): vardiya üretimi varsa çalışma saatine göre döngüler, sayaç önerisi için
         uretim = self.kaynak.uretim(self.gun, list(tipler)) if hasattr(self.kaynak, "uretim") else []
         ks = KullanimSaati(uretim) if uretim else None
-        d_saat = donguler(kayitlar, tipler, an, ks) if ks else {}
+        d_saat = donguler(kayitlar, tipler, an, ks, bitis) if ks else {}
         gunluk: dict[str, list[list[float]]] = defaultdict(list)
         if uretim:
             e_gun: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
