@@ -72,6 +72,17 @@ def _ozet(v: str) -> bytes:
     return hashlib.sha256(v.encode()).digest()
 
 
+def kati_girdi(*sunucular) -> None:
+    """Tanınmayan alan sessizce atılmaz, hata döner. Yanlış yazılan süzgeç yok sayılınca araç bütün listeyi verip
+    başarılı görünüyordu (MCP turu, 24 Aralık 2026). SDK'nın bunun için bir ayarı yok; argüman modeli burada sıkılaştırılır."""
+    for sunucu in sunucular:
+        for arac in sunucu._tool_manager.list_tools():
+            model = arac.fn_metadata.arg_model
+            model.model_config["extra"] = "forbid"
+            model.model_rebuild(force=True)
+            arac.parameters["additionalProperties"] = False
+
+
 def olustur(ayarlar: Ayarlar, analizci: Analizci, saat=time.monotonic):
     mcp_ozetleri = [_ozet(a) for a in ayarlar.mcp_anahtarlari]
 
@@ -105,6 +116,7 @@ def olustur(ayarlar: Ayarlar, analizci: Analizci, saat=time.monotonic):
         except KuralHatasi as h:
             raise KuralHatasi(f"{kod}: {h} Kodları ariza_turleri aracından alın.") from h
 
+    kati_girdi(mcp)
     mcp_app = mcp.streamable_http_app(
         streamable_http_path="/mcp", json_response=True, stateless_http=True, max_request_body_size=64 * 1024,
         # Ana bilgisayar denetimi kapalı: istek ters vekilden ya da iç ağdan gelir ve anahtar ister (aşağıda).
