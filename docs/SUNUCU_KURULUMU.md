@@ -13,17 +13,15 @@ Betik kodu çeker, `.env`'i oluşturur (MCP kapalı), konteyneri kurar. Nabız'�
 | Ayar | Varsayılan | Not |
 | --- | --- | --- |
 | `ARIZA_DEFTERI_URL` | `http://ariza-defteri:8080` | |
-| `ANALIZ_GUN` | 360 | Arıza Defteri en az bu kadar geçmiş tutmalı (`GECMIS_GUN=360`) |
+| `ANALIZ_GUN` | 1095 | Arıza Defteri en az bu kadar geçmiş tutmalı (`GECMIS_GUN=1095`) |
 | `PLANSIZ_CARPAN` | 2 | Plansız duruşun planlıya göre maliyeti; bakım aralığı önerisi buna duyarlıdır |
 | `MCP_ENABLED` | false | Açılacaksa anahtar gerekir ve dışarı açmak için Caddy bloğu eklenir |
 
 Konteyner: `python:3.13.18-slim-trixie`, root olmayan kullanıcı, salt okunur kök, `cap_drop: ALL`, 384 MB. Veri tutmaz, yedek gerekmez.
 
-**[doğrulanacak]** Docker imajı bu oturumda derlenemedi (Docker servisi yoktu). İlk kurulumda `sudo docker logs nabiz-analiz` ile açılışı kontrol et.
-
 ## Güncelleme
 
-`bash ~/ysfdurak.com/sunucu/kurulum-nabiz-analiz.sh`. Bağımlılıklar `requirements.txt`'te özetle sabit olduğu için Dependabot PR'ı gelmeden sürüm değişmez.
+Birleşen değişikliği sunucudaki `ysf-guncelle` kendiliğinden kurar. Elle gerekirse: `bash ~/ysfdurak.com/sunucu/kurulum-nabiz-analiz.sh`. Bağımlılıklar `requirements.txt`'te özetle sabit olduğu için Dependabot PR'ı gelmeden sürüm değişmez.
 
 ## Yapay zekâ bağlantısı (MCP) ve dışarıya giden veri
 

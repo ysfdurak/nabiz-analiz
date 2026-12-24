@@ -1,7 +1,7 @@
 # Nabız Analiz · kurumun kendi sunucusunda (kurulum/KURULUM.md).
 #   cp .env.ornek .env && nano .env && docker compose up -d
-# Uygulama yalnız 127.0.0.1:8000 (PORT_DIS) dinler; dışarıya HTTPS'i ters vekil açar.
-# Sertleştirme: kök dosya sistemi salt okunur, yazma yalnız veri birimi ve /tmp, Linux yetkileri kapalı, bellek sınırlı.
+# İç servis: yalnız 127.0.0.1:8000 (PORT_DIS) dinler, dışarı açılmaz; onu yalnız Nabız çağırır. Kalıcı veri tutmaz.
+# Sertleştirme: kök dosya sistemi salt okunur, yazma yalnız /tmp, Linux yetkileri kapalı, bellek sınırlı.
 name: nabiz-analiz
 services:
   nabiz-analiz:

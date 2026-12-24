@@ -1,9 +1,11 @@
 # Nabız Analiz: kurumda kurulum (Docker)
 
-Nabız Analiz kurumun kendi sunucusunda Docker ile çalışır; veri kurum ağında, `/data` biriminde kalır. Arıza Defteri verisinden MTBF, MTTR ve plansız duruş analizleri (Python servisi).
+Nabız Analiz kurumun kendi sunucusunda Docker ile çalışan bir iç servistir. Arıza Defteri'nin kayıtlarını okur; her arıza türünün
+aşınma mı rastgele mi olduğunu ve ekipman tipi başına bakım aralığı önerisini hesaplar. Kendi ekranı ve kalıcı verisi yoktur:
+sonuçları Nabız'ın Bakım ekranında görünür.
 
 > **Kısaca:** [Sürümler](https://github.com/ysfdurak/nabiz-analiz/releases) sayfasından `nabiz-analiz-<sürüm>-kurulum-kiti.zip`
-> indirin → `.env.ornek`'i `.env` olarak kopyalayıp doldurun → `docker compose up -d` → önüne HTTPS veren ters vekil koyun.
+> indirin → `.env.ornek`'i `.env` olarak kopyalayıp doldurun → `docker compose up -d` → Nabız'a adresini yazın. Dışarı açmayın.
 
 **Tek başına kurmayın:** bu servis Arıza Defteri'ne ağdan ulaşmalı ve ekranı Nabız'dadır. Üçünü birlikte kuran tek kit
 Nabız'ın kurulum kitindedir: [`bakim-seti/`](https://github.com/ysfdurak/nabiz/tree/main/kurulum/bakim-seti) → `bash kur.sh`. Aşağıdaki adımlar yalnız
@@ -16,7 +18,7 @@ ayrı sunucuda ya da var olan bir kuruluma eklerken gerekir; o durumda `ARIZA_DE
 |---|---|
 | Linux sunucu (ya da Windows Server + Docker) | 1 çekirdek, 512 MB bellek |
 | Docker Engine 24+ ve Compose | `docker compose version` |
-| HTTPS veren ters vekil | Caddy, nginx ya da IIS (ARR). Uygulama yalnız `127.0.0.1:8000` dinler. |
+| Çalışan Arıza Defteri ve Nabız | Servis tek başına bir şey göstermez |
 | İnternet | **Gerekmez.** İnternetsiz sunucuda imaj arşivi kullanılır (aşağıda). |
 
 ## 2. Paketi indirip doğrulayın
@@ -49,30 +51,31 @@ curl -s http://127.0.0.1:8000/healthz
 
 **Kullanıcı hesabı yok:** Nabız uygulaması bu servisi iç ağdan çağırır.
 
-## 4. HTTPS (ters vekil)
+## 4. Nabız'a bağlama (dışarı açılmaz)
 
-```caddy
-# Caddyfile örneği
-nabiz.kurum.local {
-    reverse_proxy 127.0.0.1:8000
-}
-```
+Bu servise alan adı ve HTTPS gerekmez: onu yalnız Nabız sunucudan sunucuya çağırır, telefonlar ve tarayıcılar ona hiç gelmez.
+Uygulama `127.0.0.1:8000` dinler.
 
-nginx'te `proxy_pass http://127.0.0.1:8000;` ile `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;
-proxy_set_header X-Forwarded-For $remote_addr;` satırları yeter; sonuncusu olmazsa bütün çalışanlar tek adres görünür. `APP_URL` bu adresle aynı olmalı (çerezler buna göre `Secure` olur).
+- **Bakım setiyle kurduysanız** yapılacak bir şey yok; Nabız'ın `ANALIZ_URL` ayarı hazır gelir.
+- **Ayrı kurduysanız** Nabız'ın `.env`'ine `ANALIZ_URL` yazın. Ayrı compose'ların kapları birbirini adıyla bulamaz: ikisini aynı
+  Docker ağına alın (`docker network create bakim`, sonra `docker network connect bakim nabiz-analiz` ve
+  `docker network connect bakim nabiz`) ve adresi `http://nabiz-analiz:8000` yazın.
+  Kap yeniden oluşunca (güncelleme) bu bağ düşer, iki `connect` komutu yeniden çalıştırılır; bakım setinde bu dert yoktur.
+
+Denemek için Nabız'da Bakım ekranını açın: "Bakım aralığı önerisi" bölümü görünüyorsa bağlantı tamamdır.
 
 ## 5. BT için: veri nerede, dışarıya ne gider?
 
 | Soru | Cevap |
 |---|---|
-| Veri nerede? | `/data` Docker biriminde (kalıcı veri tutmaz; her istekte Arıza Defteri'nden okur). |
-| Yedek | Birimi yedekleyin: `docker run --rm -v nabiz-analiz_veri:/v -v $PWD:/y alpine tar czf /y/nabiz-yedek.tgz -C /v .` |
+| Veri nerede? | Kalıcı veri yok. Rapor bellekte durur, saatte bir Arıza Defteri'nden yeniden hesaplanır. |
+| Yedek | Gerekmez. Yedeklenecek kayıtlar Arıza Defteri'ndedir (onun kılavuzu, bölüm 5). |
 | Dışarıya ne gider? | Yalnız tanımladığınız Arıza Defteri adresine (okuma). |
 | Kap güvenliği | Kök dosya sistemi salt okunur, Linux yetkileri kapalı, yetki yükseltme yok, bellek ve süreç sınırlı (`compose.yml`). |
-| Güncelleme | `.env`'de `SURUM`'u yeni sürüme yazın → `docker compose pull && docker compose up -d` (internetsiz: yeni imaj arşivini `docker load`). Veri birimi korunur. |
-| Claude bağlantısı (MCP) | Varsayılan **kapalı** (`MCP_ENABLED=false`). Açılırsa erişim anahtarla; ayrıntı depodaki `docs/MCP.md`. |
+| Güncelleme | `.env`'de `SURUM`'u yeni sürüme yazın → `docker compose pull && docker compose up -d` (internetsiz: yeni imaj arşivini `docker load`). |
+| Claude bağlantısı (MCP) | Varsayılan **kapalı** (`MCP_ENABLED=false`). Açılırsa erişim anahtarla; ayrıntı depodaki `docs/SUNUCU_KURULUMU.md`. Bakım seti kurulumunda gerekmez: Claude bu sonuçlara Nabız'ın kapısından ulaşır. |
 
-Ayrıntılı sunucu notları ve kurum hesabıyla giriş (OIDC): depodaki [docs/SUNUCU_KURULUMU.md](https://github.com/ysfdurak/nabiz-analiz/blob/main/docs/SUNUCU_KURULUMU.md).
+Ayrıntılı sunucu notları: depodaki [docs/SUNUCU_KURULUMU.md](https://github.com/ysfdurak/nabiz-analiz/blob/main/docs/SUNUCU_KURULUMU.md).
 
 ## 6. Kullanıyorsanız haber verin (isteğe bağlı)
 
@@ -88,9 +91,10 @@ izne bağlıdır (`LICENSE.md`).
 
 ## English summary
 
-Nabız Analiz runs on your own server with Docker; data stays in the `/data` volume on your network. Download the install kit
+Nabız Analiz is an internal service that runs on your own server with Docker. It reads failure records from Arıza Defteri, keeps no
+data of its own and has no screen: results appear on Nabız's Maintenance screen. Download the install kit
 from [Releases](https://github.com/ysfdurak/nabiz-analiz/releases), copy `.env.ornek` to `.env` and fill in the required
-settings, then `docker compose up -d` and put an HTTPS reverse proxy in front (the app listens on `127.0.0.1:8000`).
+settings, then `docker compose up -d` and set `ANALIZ_URL` in Nabız. Do not expose it: only Nabız calls it (it listens on `127.0.0.1:8000`).
 No internet needed: load the image archive with `docker load`. Each release is smoke-tested in CI in a container with
 no network, a read-only root and no Linux capabilities. MCP (Claude connection) is off by default. Nothing is sent out
 unless you configure it. Licence: PolyForm Shield 1.0.0 (free for personal, school and internal use).

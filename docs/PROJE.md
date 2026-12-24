@@ -2,7 +2,7 @@
 
 Bu doküman, kodu ben yazmamış olsam bile projeyi baştan sona anlatabilmem ve savunabilmem için tutulur. Ortak altyapı ve güvenlik: [ysfdurak.com → docs/](https://github.com/ysfdurak/ysfdurak.com/tree/main/docs) (Python için 3b bölümü). Kardeşleri: [Arıza Defteri](https://github.com/ysfdurak/ariza-defteri) (veri), [Nabız](https://github.com/ysfdurak/nabiz) (ekranlar).
 
-Son güncelleme: 24 Kasım 2026 (V1, Nabız V2'nin parçası).
+Son güncelleme: 24 Aralık 2026.
 
 ---
 
@@ -11,10 +11,11 @@ Son güncelleme: 24 Kasım 2026 (V1, Nabız V2'nin parçası).
 | | |
 | --- | --- |
 | **Ne** | Arıza kayıtlarından arıza türü başına güvenilirlik sınıfı (aşınma / rastgele / erken dönem) ve ekipman tipi başına bakım aralığı önerisi |
-| **Kimin için** | Bakım şefi, depo yöneticisi. Ekranı Nabız'da ("Analiz" sekmesi, A3 taslakları). |
+| **Kimin için** | Bakım şefi, depo yöneticisi. Ekranı Nabız'da (Bakım sekmesi, A3 taslakları). |
 | **Dil** | Python 3.13: FastAPI, scipy, numpy, MCP Python SDK |
 | **Adres** | Yalnız iç ağ: `http://nabiz-analiz:8000` |
-| **Depo** | github.com/ysfdurak/nabiz-analiz (doğrulandı 1 Aralık 2026; güncel durum: `DURUM.md`) |
+| **Depo** | github.com/ysfdurak/nabiz-analiz |
+| **Durum** | Yayında (iç servis). Kurumda Nabız'ın bakım setiyle kurulur. Gerçek bir depoda pilot henüz yok; güncel durum: `DURUM.md` |
 
 ## 2. Sorun ve verdiğim kararlar
 
@@ -29,6 +30,20 @@ Son güncelleme: 24 Kasım 2026 (V1, Nabız V2'nin parçası).
 | Sınıfı **güven aralığı** belirler, nokta tahmin değil | β = 1,1 bulmak "aşınma var" demek değildir; az veride tesadüf olabilir | Az veride sınıf "rastgele" kalır (ST-MTR örneği) |
 | Maliyet birimi **duruş dakikası** | Para verisi yok; dakika herkesin anladığı birim | Gerçek maliyet farkı `PLANSIZ_CARPAN` ile yaklaşık |
 | Dışarı açık değil, MCP Nabız'dan | Saldırı yüzeyi küçük; tek giriş noktası | Doğrudan Claude bağlantısı yok (istenirse açılır) |
+
+### Veri nasıl akar?
+
+```mermaid
+flowchart LR
+  A[Arıza Defteri<br>ana veriler, arızalar, üretim] -->|istemci.py<br>ekipman başına| V[veri.py<br>çift kayıt, iptal, hurda<br>bakım döngüleri]
+  V --> G[guvenilirlik.py<br>β, η, sınıf, aralık]
+  G --> S[servis.py<br>saatlik rapor, bellekte]
+  S -->|/v1/guvenilirlik| N[Nabız<br>Bakım ekranı, A3]
+  S -->|/mcp, varsayılan kapalı| C[Claude]
+```
+
+Servis veri saklamaz: rapor bellekte durur, saatte bir yeniden hesaplanır. Arıza Defteri o an kapalıysa son rapor "Güncellenemedi"
+uyarısıyla verilir; hiç rapor yoksa 503 döner. Hesap sürerken gelen istek beklemez, önceki raporu alır.
 
 ## 3. Matematik: içeride gerçekte ne oluyor?
 
@@ -83,7 +98,36 @@ Cr_k: k türü arızanın ortalama duruşu × PLANSIZ_CARPAN (varsayılan 2)
 T* = η · ( Cp / ((β−1)·Cr) )^(1/β)
 ```
 
-β ≤ 1 olan türler önerilen aralığı değiştirmez: rastgele türün maliyeti T'den bağımsızdır. Hiç aşınan tür yoksa öneri üst sınıra gider ve gerekçe "bakımı sıklaştırmak arızayı azaltmaz" der.
+Rastgele türün maliyeti T'den bağımsızdır, aralığı değiştirmez. Hiç aşınan tür yoksa öneri üst sınıra gider ve gerekçe "bakımı sıklaştırmak arızayı azaltmaz" der.
+
+### 3.5 Öneri nasıl söylenir? (24 Aralık 2026)
+
+Doğru sayı yanlış cümleyle yanlış karara gider. Forklift önerisi 30 günden 79 güneydi ve gerekçe "aralık **biraz** uzatılınca"
+diyordu; değişim 2,6 kattır. Artık oran yazılır ve uzatma önerisi notsuz verilmez:
+
+```python
+gerekce = (f"Aşınma var ama yavaş: aralık {mevcut_gun:.0f} günden {T_star:.0f} güne "
+           f"({_kat(T_star / mevcut_gun)} katı) çıkınca toplam duruş azalıyor.")
+...
+if T_star > mevcut_gun * 1.1:
+    gerekce += UZATMA_NOTU   # kademeli geçiş + emniyet muayenesi ve üretici talimatı bu hesapta yok
+```
+
+- **Neden kademeli?** Model 30 günlük döngüleri gördü. 79. günde ne olacağı gözlem değil, eğrinin uzatılmasıdır.
+- **Neden emniyet notu?** Model yalnız arıza duruşunu sayar. Periyodik kontrol yasal bir süredir, duruş hesabıyla uzatılamaz.
+- 1,1 katın altındaki değişim öneri sayılmaz: "Mevcut aralık en iyiye yakın."
+
+### 3.6 Hangi kayıt sayılır, hangisi sayılmaz?
+
+| Durum | Ne yapılır | Yapılmasaydı |
+| --- | --- | --- |
+| Aynı arıza sürerken ikinci kez açılmış | Tek arıza (`cakisanlari_birlestir`) | Arıza sayısı şişer |
+| İptal edilmiş kayıt | Sayılmaz | Yanlış kayıt β'yı bozar |
+| Hurdaya ayrılmış ekipman | İzlem pasife alındığı gün biter (`izlem_bitisi`) | İki hurda forklift bir yıl "arızasız çalışmış" sayılıp öneriyi 52 günden 180 güne çıkarıyordu |
+| İlk bakımdan önceki arıza | Hesaba girmez, sayısı `donguDisi` alanında söylenir | Arıza Defteri 49, Analiz 47 der; kullanıcı farkı hata sanır |
+| Hiçbir türünde 8 arıza olmayan ekipman tipi | Aralık önerilmez (`yetersizTipler`) | Bir bakım ve bir arızası olan kuruma "180 güne uzatılabilir" deniyordu |
+| Liste 2.000 kayıtta kesilmiş | 90 günlük pencerelerle yeniden okunur; yine sığmazsa hata | En eski döngüler arızasız görünür |
+| Kurumun vardiyası 07-15-23 | Saatler Arıza Defteri'nin takviminden gelir | Çalışma saati yanlış vardiyaya yazılır |
 
 ## 4. Kör deneme: gerçeği bulabiliyor mu?
 
@@ -124,7 +168,7 @@ surum 5'e kadar sentetik veri sahadakinin **10-20 katıydı**: forklift başına
 | ST-AYR gerginlik ayarı bozuk | 26 | 0,60 | 0,63 (0,45–0,85) | 0,61 (0,43–0,82) | erken / erken |
 | ST-FLM film kopması | 67 | 1,00 | 0,95 (0,77–1,15) | 0,96 (0,78–1,16) | rastgele / rastgele |
 
-**Sonuç: 22 türün 15'i doğru, 2'si "veri yetersiz", 5'i yanlış.** (ST-MTR 3 yılda hiç arızalanmadı, tabloda yok.)
+**Sonuç: 22 türün 15'i doğru, 2'si "veri yetersiz", 5'i yanlış.** (ST-MTR 3 yılda hiç arızalanmadı, tabloda yok.) Tablo 26 Kasım 2026 verisiyledir; canlı veri her gün uzadığı için sayılar oynar. 24 Aralık'ta yerelde üretilen raporda dağılım 4 aşınma, 14 rastgele, 2 erken dönem, 2 yetersizdi.
 
 - **Ana aşınan türler bulunuyor:** forklift hidrolik kaçak (50 arıza, 1,63 / gerçek 1,60), lastik (33, 1,57 / 1,80), sorter tray (51, 2,19 / 2,00). 30-50 arıza, aşınmayı görmek için gereken en az veri gibi duruyor.
 - **RT-MAS sınıfı doğru, sayı değil:** 13 arızayla β 5,21 (gerçek 2,50). Az veriyle nokta tahmine güvenilmez; aralık (3,55-7,12) bunu söylüyor.
@@ -163,29 +207,35 @@ surum 4-5'te kör deneme 23-24/24 doğruydu ve öneriler "forklift 30 → 12-13,
 | --- | --- | --- |
 | `analiz/guvenilirlik.py` | Matematik: `guc_yasasi_tahmin`, `en_iyi_aralik`, `maliyet_orani`, test için `guc_yasasi_benzet` | Saf: ağ, saat, veritabanı yok |
 | `analiz/veri.py` | Kayıtlardan döngüler: bakım = sınır, arızasız döngü de girer, ilk bakımdan öncesi atılır | Zaman Türkiye saatli ISO metninden |
-| `analiz/istemci.py` | Arıza Defteri'nden ana veri + ekipman başına 360 gün (toplu istek 2.000 sınırını aşabilir) | httpx, 10 sn zaman aşımı |
+| `analiz/istemci.py` | Arıza Defteri'nden ana veri + ekipman başına 1.095 gün; 2.000'de kesilen listeyi pencerelerle okur | httpx, 10 sn zaman aşımı |
 | `analiz/servis.py` | Raporu birleştirir, saatlik önbellek, kilit (aynı anda iki hesap yok), dış hata olursa son rapor + uyarı | Web ve MCP aynı `Analizci`'yi çağırır |
 | `analiz/app.py` | FastAPI uçları + MCP + dış katman (başlıklar, hız sınırı, MCP anahtarı) | Kural içermez; şablonla aynı katman |
+| `analiz/kapi.py` | Aynı anda en çok 32 iş; fazlası sırada bekler, 20 sn'den sonra 503 | Bağlantı sayısını değil işi sınırlar: boştaki 64 bağlantı sınırı doldurunca sağlık denetimi bile 503 alıyordu |
 | `analiz/gercek_ip.py` | Node'daki `gercek-ip.js`'in Python karşılığı | |
 
 **Python'u bilmiyorsan, okuma sırası:** önce `tests/test_guvenilirlik.py` (ne beklendiği), sonra `guvenilirlik.py` (nasıl hesaplandığı), en son `servis.py` (verinin nereden geldiği).
 
 ## 6. Sunucu ve yayın
 
-[docs/SUNUCU_KURULUMU.md](SUNUCU_KURULUMU.md). Özetle: `kurulum-nabiz-analiz.sh`, dışarı açık değil, Nabız'a `ANALIZ_URL` yazılır. Bağımlılıklar özetle sabit (`pip install --require-hashes`), CI'da `pip-audit`.
+[docs/SUNUCU_KURULUMU.md](SUNUCU_KURULUMU.md). Özetle: `kurulum-nabiz-analiz.sh`, dışarı açık değil, Nabız'a `ANALIZ_URL` yazılır. Birleşen ve testleri yeşil değişikliği sunucudaki `ysf-guncelle` kendiliğinden kurar. Kurumda ayrı kurmak yerine Nabız'ın bakım seti (`kurulum/bakim-seti/kur.sh`) üç uygulamayı birlikte kurar. Bağımlılıklar özetle sabit (`pip install --require-hashes`), CI'da `pip-audit`.
 
 ## 7. Testler
 
-`pytest`: 20 test, 1,5 saniye.
+`pytest -q`: 83 test (24 Aralık 2026). Başlıcaları:
 
 | Dosya | Neyi kanıtlıyor |
 | --- | --- |
 | `test_guvenilirlik.py` | β = 2,5 / 1 / 0,6 benzetimde geri bulunur; güven aralığı kapsaması yaklaşık %90; eşit döngüde kapalı formla aynı; az veride sınıf yok; arızasız döngü η'yı büyütür; bakım aralığı analitik çözümle aynı; aşınma yoksa aralık uzar |
 | `test_veri_ve_kor_tahmin.py` | Döngü kurma kuralları; kör tahmin (5 aşınan sınıf doğru ve ±%35, 2 erken, 5 rastgele) ve bilinen SR-ACL yanılgısı; öneriler maliyeti düşürür; sayaç karşılaştırması (takvim döngüsü sezona göre oynar, kazanç küçük); çalışma saati fonksiyonu |
 | `test_app.py` | Güvenlik başlıkları, kapalı `/docs`, 400/404/503, önbellek (5 istek → 1 hesap), hız sınırı ve sahte `X-Forwarded-For`, MCP anahtarı ve salt okuma |
+| `test_gercek_veri.py` | Bizim üretmediğimiz veri: 41 dizel motorun supap yuvası kaydında SAS'ın yayımladığı β = 1,3996 aynen çıkar |
+| `test_kiyas_referans.py` | Ayrı yazılmış kütüphane ve kapalı formülle aynı sonuç |
+| `test_kuruma_hazir.py` | Az kayıtta öneri yok ve nedeni yazar; vardiya saatleri takvimden |
+| `test_denetim_24.py` | Uzatma önerisi oranı ve notu taşır; kurulum kılavuzu bu servisi anlatır |
+| `test_kapi.py`, `test_hoyrat.py` | Boştaki bağlantılar 503 doğurmaz; absürt istek 500 üretmez |
 | `test_gercek_ip.py` | Vekil ve Cloudflare başlık kuralları |
 
-Örneklem (24 Kasım 2026, yerel): Arıza Defteri (360 gün) → Nabız Analiz → Nabız "Analiz" ve A3 ekranları açıldı, tablo yukarıdaki gibi. Güvenlik taraması (`tara.py --audit`, `pip-audit` dahil) temiz. Docker derlemesi **[doğrulanacak]**.
+Örneklem (24 Kasım 2026, yerel): Arıza Defteri (360 gün) → Nabız Analiz → Nabız "Analiz" ve A3 ekranları açıldı, tablo yukarıdaki gibi. Güvenlik taraması (`tara.py --audit`, `pip-audit` dahil) temiz. Docker imajı her PR'da Nabız'ın bakım seti testinde kurulur ve sunucuda çalışır.
 
 ## 7b. Kıyas: ayrı yazılmış kütüphaneyle (2 Aralık 2026)
 
@@ -221,6 +271,9 @@ baktım; hata referanstaydı."
 9. **Gerçek depoda ilk ne değişirdi?** Ekipmanın kendi saat sayacı (burada vardiya üretiminden tahmin ediliyor), parça maliyeti, ekipman başına öneri.
 10. **Bu sonuçla ne yapılır?** Aşınan türler bakım talimatına girer ve aralık ayarlanır. Rastgele türler kontrol listesine ve otonom bakıma gider. Erken dönem türleri için bakım sonrası kontrol yazılır. Nabız'daki A3 taslağı bunu otomatik önerir.
 
+11. **"Forklift bakımını 79 güne çıkaralım mı?" diye sorulursa?** Hayır, bir seferde değil. Model 30 günlük döngülerle kuruldu, 79 gün bir tahmin. Önce 40-45 güne çıkılır, arıza izlenir. Emniyet muayenesi ve üretici talimatının süresi hiç değişmez. Demoda ayrıca veri sentetik: gerçek karar için en az bir yıllık gerçek kayıt gerekir.
+12. **Hangi hatayı en geç fark ettin?** Hurdaya ayrılan ekipmanı. Kayıtları duruyordu, arızası olmadığı için "çok sağlam" görünüyordu ve öneriyi 180 güne itiyordu. Ders: veride susmak ile sağlam olmak aynı şey değil.
+
 ## 10. Kendini test et
 
 - β = 1,15, aralık 0,92–1,40: hangi sınıf?
@@ -242,9 +295,9 @@ Cevaplar (önce kendin dene): rastgele (aralık 1'i kesiyor) · küçük (erken 
 Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yukarıdaki duyarlılık tablosuyla karşılaştır; streçte neden değiştiğini açıklayabiliyor musun?
 
 **5 dakikalık demo:**
-1. Nabız → Analiz: RT-MAS kırmızı (aşınma), FL-AKU gri (rastgele), ST-AYR sarı (erken dönem). Güven çizgilerini göster.
+1. Nabız → Bakım: RT-MAS kırmızı (aşınma), FL-AKU gri (rastgele), ST-AYR sarı (erken dönem). Güven çizgilerini göster.
 2. "Neden Weibull değil" sorusunu bir cümleyle cevapla.
-3. Bakım aralığı: reach truck 30 → 10 gün, streç "uzatılabilir". Neden zıt yönler?
+3. Bakım aralığı: sorter 30 → 22 gün (kısalt), forklift 30 → 79 gün (kademeli uzat), streç "uzatılabilir". Neden zıt yönler?
 4. Kör deneme: önce verinin gerçekçi olmadığını fark edip düzelttiğin (sahadakinin 10-20 katı); gerçek sıklıkta 3 yılla 15/22 doğru ve "veri yetersiz"in neden doğru cevap olduğu. Öneri yönünün değişmesi (kısalt → yeterli) ve modelin görmediği bakım amaçları. Takvim-sayaç tablosu: "sayaç bu depoda gerekmiyor" sonucu.
 5. RT-MAS'ın A3 taslağı: karşı önlemde bakım aralığı önerisi otomatik geliyor.
 
@@ -252,6 +305,10 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 
 | Tarih | Değişiklik |
 | --- | --- |
+| 24.12.2026 | Uzatma önerisi kaç kat olduğunu, kademeli geçişi ve emniyet notunu yazar (§3.5); kurulum kılavuzu bu servise göre yeniden yazıldı (ters vekil, yedek ve MTBF satırları başka uygulamadan kalmıştı). 83 test. |
+| 24.12.2026 | Kuruma hazırlık: az kayıtta öneri verilmez, vardiya saatleri takvimden. |
+| 23.12.2026 | Hurdaya ayrılan ekipman aralığı uzatmaz; iş kapısı (`kapi.py`). |
+| 22.12.2026 | Yayımlanmış gerçek arıza verisiyle sınama (docs/KIYAS.md §4). |
 | 19.12.2026 | Yanıta `donguDisi`: ilk bakımdan önceki (ya da bakımı olmayan ekipmandaki) arıza sayısı, tür başına ve toplam (`veri.dongu_disi`). Nabız bu sayıyı arıza sayısının yanında yazar. 39 test. |
 | 26.11.2026 | Gerçek sıklık (Arıza Defteri surum 6): veri sahadakinin 10-20 katıydı, düzeltildi. Analiz dönemi 3 yıl (`ANALIZ_GUN=1095`); test verisi `ariza-defteri-3yil.json.gz`. Kör deneme 15/22 + 2 yetersiz; öneriler "kısalt"tan "mevcut yeterli"ye döndü (yalnız sorter kısalt). Testler gerçek sıklığa göre yeniden yazıldı. 23 test. |
 | 26.11.2026 | Arıza Defteri surum 5 (akü şarjı arıza sayılmıyor): test verisi ve tablolar yenilendi. Kör deneme takvimde 24/24; SR-ACL yanılgısı kayboldu (çoklu karşılaştırma açıklamasını destekliyor). Streç testi sabit sayı yerine aralık (30-90 gün). 23 test. |
