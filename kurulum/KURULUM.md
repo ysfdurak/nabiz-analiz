@@ -5,6 +5,11 @@ Nabız Analiz kurumun kendi sunucusunda Docker ile çalışır; veri kurum ağı
 > **Kısaca:** [Sürümler](https://github.com/ysfdurak/nabiz-analiz/releases) sayfasından `nabiz-analiz-<sürüm>-kurulum-kiti.zip`
 > indirin → `.env.ornek`'i `.env` olarak kopyalayıp doldurun → `docker compose up -d` → önüne HTTPS veren ters vekil koyun.
 
+**Tek başına kurmayın:** bu servis Arıza Defteri'ne ağdan ulaşmalı ve ekranı Nabız'dadır. Üçünü birlikte kuran tek kit
+Nabız'ın kurulum kitindedir: [`bakim-seti/`](https://github.com/ysfdurak/nabiz/tree/main/kurulum/bakim-seti) → `bash kur.sh`. Aşağıdaki adımlar yalnız
+ayrı sunucuda ya da var olan bir kuruluma eklerken gerekir; o durumda `ARIZA_DEFTERI_URL` sunucudan açılan gerçek adres olmalı
+(ör. `https://ariza.kurum.local`), çünkü ayrı compose'ların kapları birbirini adıyla bulamaz.
+
 ## 1. Gerekenler
 
 | Gereken | Not |
@@ -39,7 +44,7 @@ curl -s http://127.0.0.1:8000/healthz
 
 | Ayar | Ne yazılır |
 |---|---|
-| `ARIZA_DEFTERI_URL` | Arıza Defteri'nin iç adresi (ör. `http://ariza-defteri:8080`) |
+| `ARIZA_DEFTERI_URL` | Arıza Defteri'nin bu kaptan ulaşılan adresi (ayrı kurulumda `https://ariza.kurum.local`; bakım setinde `http://ariza-defteri:8080`) |
 | `ANALIZ_GUN` | Geriye kaç günlük veri (varsayılan 1095) |
 
 **Kullanıcı hesabı yok:** Nabız uygulaması bu servisi iç ağdan çağırır.
@@ -53,8 +58,8 @@ nabiz.kurum.local {
 }
 ```
 
-nginx'te `proxy_pass http://127.0.0.1:8000;` ile `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;`
-satırları yeter. `APP_URL` bu adresle aynı olmalı (çerezler buna göre `Secure` olur).
+nginx'te `proxy_pass http://127.0.0.1:8000;` ile `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;
+proxy_set_header X-Forwarded-For $remote_addr;` satırları yeter; sonuncusu olmazsa bütün çalışanlar tek adres görünür. `APP_URL` bu adresle aynı olmalı (çerezler buna göre `Secure` olur).
 
 ## 5. BT için: veri nerede, dışarıya ne gider?
 
