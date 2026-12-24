@@ -114,6 +114,16 @@ def maliyet_orani(T: float, bilesenler: list[tuple[GucYasasi, float]], bakim_mal
     return (bakim_maliyeti + sum(cr * beklenen_ariza(m, T) for m, cr in bilesenler)) / T
 
 
+# Model yalnız arıza duruşunu görür; uzatma önerisi bu not olmadan yazılmaz (NBA-05, 24 Aralık 2026: 30 günden 79 güne
+# "biraz uzatılınca" deniyordu, okuyan 2,6 katlık değişimi küçük sanıyordu).
+UZATMA_NOTU = (" Uzatmayı bir seferde değil kademeli yapıp arızayı izleyin."
+               " Emniyet muayenesi ve üretici talimatının süreleri bu hesapta yoktur, onlar değişmez.")
+
+
+def _kat(x: float) -> str:
+    return f"{x:.1f}".replace(".", ",").removesuffix(",0")
+
+
 def en_iyi_aralik(bilesenler: list[tuple[GucYasasi, float]], bakim_maliyeti: float, mevcut_gun: float,
                   sinirlar: tuple[float, float] = (7.0, 180.0)) -> AralikOnerisi:
     """Maliyet oranını en küçük yapan bakım aralığı (gün). Yalnız güvenilir tahmini olan türler hesaba girer.
@@ -134,14 +144,17 @@ def en_iyi_aralik(bilesenler: list[tuple[GucYasasi, float]], bakim_maliyeti: flo
     elif T_star < mevcut_gun * 0.9:
         gerekce = "Aşınan türlerin maliyeti, bakım maliyetinden hızlı artıyor: bakım daha sık yapılmalı."
     elif T_star > mevcut_gun * 1.1:
-        gerekce = "Aşınma var ama yavaş: aralık biraz uzatılınca toplam duruş azalıyor."
+        gerekce = (f"Aşınma var ama yavaş: aralık {mevcut_gun:.0f} günden {T_star:.0f} güne "
+                   f"({_kat(T_star / mevcut_gun)} katı) çıkınca toplam duruş azalıyor.")
     else:
         gerekce = "Mevcut aralık en iyiye yakın."
     sinirda = T_star >= sinirlar[1] - 1 or T_star <= sinirlar[0] + 0.5
     if T_star >= sinirlar[1] - 1:  # en iyi değer aralığın dışında: sayı bir sınır, gerçek bir en iyi değil
-        gerekce += f" Öneri üst sınırda ({sinirlar[1]:.0f} gün): bu bir en iyi değer değil, sınırdır. Aralığı kademeli uzatıp arızayı izleyin."
+        gerekce += f" Öneri üst sınırda ({sinirlar[1]:.0f} gün): bu bir en iyi değer değil, sınırdır."
     elif T_star <= sinirlar[0] + 0.5:
         gerekce += f" Öneri alt sınırda ({sinirlar[0]:.0f} gün): daha sık bakım yerine aşınan türün kök nedenine bakın."
+    if T_star > mevcut_gun * 1.1:
+        gerekce += UZATMA_NOTU
     return AralikOnerisi(mevcut_gun, T_star, maliyet_orani(mevcut_gun, gecerli, bakim_maliyeti), float(sonuc.fun),
                          yil(mevcut_gun), yil(T_star), asinan, gerekce, sinirda)
 

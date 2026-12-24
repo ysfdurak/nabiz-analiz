@@ -25,7 +25,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from . import __version__
 from .config import Ayarlar
 from . import kapi
-from .gercek_ip import gercek_ip
+from .gercek_ip import gercek_ip, sinir_anahtari
 from .istemci import DisServisHatasi
 from .servis import Analizci, KuralHatasi
 
@@ -204,7 +204,7 @@ def olustur(ayarlar: Ayarlar, analizci: Analizci, saat=time.monotonic):
         if yol == "/healthz":
             return await api(scope, receive, basliklarla)
         basliklar = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
-        ip = gercek_ip((scope.get("client") or ("", 0))[0], basliklar)
+        ip = sinir_anahtari(gercek_ip((scope.get("client") or ("", 0))[0], basliklar))
         an = saat()
         k = pencere.setdefault(ip, [an, 0])
         if an - k[0] > 60:
