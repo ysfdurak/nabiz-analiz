@@ -221,7 +221,7 @@ surum 4-5'te kör deneme 23-24/24 doğruydu ve öneriler "forklift 30 → 12-13,
 
 ## 7. Testler
 
-`pytest -q`: 83 test (24 Aralık 2026). Başlıcaları:
+`pytest -q`: 85 test (24 Aralık 2026). Başlıcaları:
 
 | Dosya | Neyi kanıtlıyor |
 | --- | --- |
@@ -305,6 +305,7 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 
 | Tarih | Değişiklik |
 | --- | --- |
+| 24.12.2026 | DIY-02 türdeşi: istek ve giriş sınırı IPv6'da adres değil /64 bloğu başına sayılır; tek bağlantı adres değiştirerek sınırı aşamaz (`analiz/gercek_ip.py` → `sinir_anahtari`, `tests/test_app.py`). |
 | 24.12.2026 | Uzatma önerisi kaç kat olduğunu, kademeli geçişi ve emniyet notunu yazar (§3.5); kurulum kılavuzu bu servise göre yeniden yazıldı (ters vekil, yedek ve MTBF satırları başka uygulamadan kalmıştı). 83 test. |
 | 24.12.2026 | Kuruma hazırlık: az kayıtta öneri verilmez, vardiya saatleri takvimden. |
 | 23.12.2026 | Hurdaya ayrılan ekipman aralığı uzatmaz; iş kapısı (`kapi.py`). |

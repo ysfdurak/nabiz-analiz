@@ -61,6 +61,17 @@ def test_hiz_siniri(ornek, sahte_kaynak):
         assert c.get("/v1/durum", headers={"x-forwarded-for": "1.2.3.4"}).status_code == 429
 
 
+def test_ipv6_blogunda_adres_degistirerek_sinir_asilamaz(ornek, sahte_kaynak, monkeypatch):
+    """DIY-02: tek bağlantı bütün bir /64 bloğu alır; her istekte yeni adres sınırı sıfırlamamalı."""
+    from fastapi.testclient import TestClient
+    c, _ = istemci(ornek, sahte_kaynak, DAKIKALIK_ISTEK="5")
+    c = TestClient(c.app, client=("172.18.0.2", 1))   # ters vekil: gerçek adres X-Forwarded-For'dan okunur
+    with c:
+        kodlar = [c.get("/v1/durum", headers={"x-forwarded-for": f"2001:db8:1:2::{i:x}"}).status_code for i in range(1, 8)]
+        assert kodlar[-2:] == [429, 429], kodlar
+        assert c.get("/v1/durum", headers={"x-forwarded-for": "2001:db8:1:3::1"}).status_code == 200
+
+
 def test_mcp(ornek, sahte_kaynak):
     c, _ = istemci(ornek, sahte_kaynak)
     h = {"accept": "application/json, text/event-stream", "content-type": "application/json"}
