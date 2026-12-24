@@ -10,7 +10,7 @@ from .guvenilirlik import GucYasasi, en_iyi_aralik, guc_yasasi_tahmin, sayac_kar
 from .istemci import AnaKaynak, DisServisHatasi
 from collections import defaultdict
 
-from .veri import KullanimSaati, cakisanlari_birlestir, dongu_disi, donguler, izlem_bitisi, ortalama_sureler
+from .veri import KullanimSaati, cakisanlari_birlestir, dongu_disi, donguler, izlem_bitisi, ortalama_sureler, vardiya_saatleri
 
 TR = timezone(timedelta(hours=3))
 YORUM = {
@@ -25,6 +25,21 @@ class KuralHatasi(Exception):
     def __init__(self, mesaj: str, durum: int = 400):
         super().__init__(mesaj)
         self.durum = durum
+
+
+def _veri_notu(gercek_payi: float, gercek: int, bakim: int, ariza: int) -> str:
+    """Sonuca ne kadar güvenilir? Kurumun az sayıdaki gerçek kaydına "sentetik" deniyordu (NBA-02, 24 Aralık 2026):
+    boş raporun nedeni kaydın kaynağı değil sayısıdır."""
+    if gercek_payi >= 0.8 and gercek >= 200:
+        return "Sonuçlar gerçek arıza kayıtlarından hesaplandı."
+    if bakim + ariza == 0:
+        return "Henüz kayıt yok. Geçmiş arıza ve bakımlar Arıza Defteri → Tanımlar → \"Geçmiş ve üretim\" sekmesinden Excel ile alınabilir."
+    if gercek_payi >= 0.8:
+        eksik = ("Planlı bakım kaydı olmadan bakım aralığı hesaplanamaz: son bakımları Nabız'da ekipman kartından girin ya da geçmişi Arıza Defteri'nden alın."
+                 if bakim == 0 else "Sonuçlar yol göstericidir; güvenilir aralık için yaklaşık bir yıllık kayıt (en az 200) gerekir.")
+        return f"Henüz yeterli kayıt yok: {bakim} planlı bakım, {ariza} arıza. {eksik}"
+    return ("Kayıtların çoğu sentetik (Arıza Defteri üreticisi). β, sınıf ve bakım aralığı yöntemi gösterir; gerçek ekipman için "
+            "karar vermeden önce en az bir yıllık gerçek arıza kaydıyla yeniden hesaplanmalı ve kör tahmin (geri test) sonucu kontrol edilmeli.")
 
 
 class Analizci:
@@ -65,7 +80,7 @@ class Analizci:
         tur_sure, bakim_sure = ortalama_sureler(kayitlar)
         # Kullanım ekseni (V3): vardiya üretimi varsa çalışma saatine göre döngüler, sayaç önerisi için
         uretim = self.kaynak.uretim(self.gun, list(tipler)) if hasattr(self.kaynak, "uretim") else []
-        ks = KullanimSaati(uretim) if uretim else None
+        ks = KullanimSaati(uretim, vardiya_saatleri(ana)) if uretim else None
         d_saat = donguler(kayitlar, tipler, an, ks, bitis) if ks else {}
         gunluk: dict[str, list[list[float]]] = defaultdict(list)
         if uretim:
@@ -90,10 +105,16 @@ class Analizci:
             })
 
         tip_sonuc = []
+        yetersiz_tipler = []
         for tip, t in ana["tipler"].items():
             bilesen = [(modeller[x["tur"]], tur_sure.get(x["tur"], 0.0) * self.plansiz_carpan) for x in turler if x["tip"] == tip and x["tur"] in modeller]
             cp = bakim_sure.get(tip)
             if not bilesen or cp is None:
+                continue
+            # Türlerin hiçbirinde yeterli arıza yoksa aralık önerilmez: 1 bakım ve 1 arızası olan kurumda "forklift bakımı 30
+            # günden 180 güne uzatılabilir" deniyordu (24 Aralık 2026, yeni kurum denemesi). Veri azlığı "aşınma yok" demek değildir.
+            if all(x["sinif"] == "yetersiz" for x in turler if x["tip"] == tip):
+                yetersiz_tipler.append({"tip": tip, "ad": t["ad"], "ariza": sum(x["n"] + x["donguDisi"] for x in turler if x["tip"] == tip)})
                 continue
             o = en_iyi_aralik(bilesen, cp, float(t["bakimGun"]))
             sayac = None
@@ -112,14 +133,15 @@ class Analizci:
         kaynak_sayi = {"sentetik": 0, "gercek": 0}
         for k in kayitlar:
             kaynak_sayi["gercek" if k.get("kaynak") == "gercek" else "sentetik"] += 1
+        bakim_sayisi = sum(1 for k in kayitlar if k["kayip"]["kod"] == "planli")
         gercek_payi = kaynak_sayi["gercek"] / len(kayitlar) if kayitlar else 0.0
         veri_kaynagi = {
             **kaynak_sayi,
             "gercekPayi": round(gercek_payi, 3),
             "kalibre": gercek_payi >= 0.8 and kaynak_sayi["gercek"] >= 200,
-            "not": ("Sonuçlar gerçek arıza kayıtlarından hesaplandı." if gercek_payi >= 0.8 and kaynak_sayi["gercek"] >= 200 else
-                    "Kayıtların çoğu sentetik (Arıza Defteri üreticisi). β, sınıf ve bakım aralığı yöntemi gösterir; gerçek ekipman için "
-                    "karar vermeden önce en az bir yıllık gerçek arıza kaydıyla yeniden hesaplanmalı ve kör tahmin (geri test) sonucu kontrol edilmeli."),
+            "bakim": bakim_sayisi,
+            "ariza": len(kayitlar) - bakim_sayisi,
+            "not": _veri_notu(gercek_payi, kaynak_sayi["gercek"], bakim_sayisi, len(kayitlar) - bakim_sayisi),
         }
         return {
             "olusturma": datetime.fromtimestamp(an, TR).isoformat(timespec="seconds"),
@@ -133,6 +155,7 @@ class Analizci:
             "yontem": "Güç yasası süreci (Crow-AMSAA), bakım döngüsü başına minimal onarım; β için %90 profil olabilirlik aralığı. Bakım aralığı: periyodik bakım + minimal onarım maliyet oranı (Barlow-Hunter), maliyet birimi duruş dakikası; plansız duruş planlıdan " + f"{self.plansiz_carpan:g} kat pahalı sayılır.",
             "turler": turler,
             "tipler": tip_sonuc,
+            "yetersizTipler": yetersiz_tipler,
         }
 
     def tur(self, kod: str) -> dict:

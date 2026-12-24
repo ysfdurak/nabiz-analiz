@@ -27,23 +27,41 @@ def zaman(iso: str) -> float:
 
 
 TR = timezone(timedelta(hours=3))
-VARDIYA_BAS = {1: 8, 2: 16, 3: 0}  # Türkiye saati; 3. vardiya günün 00-08'i
+VARDIYALAR = {1: (8.0, 16.0), 2: (16.0, 24.0), 3: (0.0, 8.0)}  # Türkiye saati; 3. vardiya günün 00-08'i
+
+
+def vardiya_saatleri(ana: dict) -> dict[int, tuple[float, float]]:
+    """Vardiya saatleri Arıza Defteri'nin takviminden (0.7.0: kurumda 07-15-23 olabilir; -1 önceki günün 23:00'ü).
+    Eski sürüm ya da bozuk alan: varsayılan 08-16-24."""
+    s = {}
+    for v in ana.get("vardiyalar") or []:
+        try:
+            if float(v["bitSaat"]) > float(v["basSaat"]):
+                s[int(v["no"])] = (float(v["basSaat"]), float(v["bitSaat"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return s or dict(VARDIYALAR)
 
 
 class KullanimSaati:
     """Ekipman başına "o ana kadar çalışılan saat" fonksiyonu (vardiya üretiminden).
     Vardiyada çalışılan süre (planli_dk) vardiyanın başından itibaren kullanılmış sayılır; arıza o aralıkta olur."""
 
-    def __init__(self, uretim: list[dict]):
-        sirali: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    def __init__(self, uretim: list[dict], vardiyalar: dict[int, tuple[float, float]] | None = None):
+        vardiyalar = vardiyalar or VARDIYALAR
+        sirali: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
         for r in uretim:
-            g = datetime.fromisoformat(r["gun"]).replace(tzinfo=TR) + timedelta(hours=VARDIYA_BAS[r["vardiya"]])
-            sirali[r["ekipman"]].append((g.timestamp(), float(r["planli_dk"])))
+            # Takvim sonradan değişti ve o vardiya artık yoksa (üçten ikiye geçiş) eski satır varsayılan saatiyle okunur
+            bas, bit = vardiyalar.get(r["vardiya"]) or VARDIYALAR[r["vardiya"]]
+            g = datetime.fromisoformat(r["gun"]).replace(tzinfo=TR) + timedelta(hours=bas)
+            sirali[r["ekipman"]].append((g.timestamp(), float(r["planli_dk"]), (bit - bas) * 60))
         self._e: dict[str, tuple[list[float], list[float], list[float], float]] = {}
+        self._uzunluk: dict[str, list[float]] = {}  # vardiyanın süresi (dk)
         for e, l in sirali.items():
             l.sort()
             baslar, dk, toplam, t = [], [], [], 0.0
-            for b, d in l:
+            self._uzunluk[e] = [u for _, _, u in l]
+            for b, d, _ in l:
                 baslar.append(b); dk.append(d); toplam.append(t); t += d
             gun = (l[-1][0] - l[0][0]) / GUN_SN + 1
             self._e[e] = (baslar, dk, toplam, t / gun)  # son öğe: günlük ortalama dakika
@@ -59,8 +77,9 @@ class KullanimSaati:
         if i < 0:
             return (an - baslar[0]) / GUN_SN * gunluk / 60
         gecen = (an - baslar[i]) / 60
-        if gecen >= 480:  # vardiya verisi yok (bitmemiş vardiya ya da sonrası): ortalamayla uzat
-            return (toplam[i] + dk[i] + (an - baslar[i] - 480 * 60) / GUN_SN * gunluk) / 60
+        uzunluk = self._uzunluk[ekipman][i]
+        if gecen >= uzunluk:  # vardiya verisi yok (bitmemiş vardiya ya da sonrası): ortalamayla uzat
+            return (toplam[i] + dk[i] + (an - baslar[i] - uzunluk * 60) / GUN_SN * gunluk) / 60
         return (toplam[i] + min(dk[i], gecen)) / 60
 
 
