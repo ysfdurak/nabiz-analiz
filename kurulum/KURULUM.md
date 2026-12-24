@@ -58,8 +58,8 @@ nabiz.kurum.local {
 }
 ```
 
-nginx'te `proxy_pass http://127.0.0.1:8000;` ile `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;`
-satırları yeter. `APP_URL` bu adresle aynı olmalı (çerezler buna göre `Secure` olur).
+nginx'te `proxy_pass http://127.0.0.1:8000;` ile `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;
+proxy_set_header X-Forwarded-For $remote_addr;` satırları yeter; sonuncusu olmazsa bütün çalışanlar tek adres görünür. `APP_URL` bu adresle aynı olmalı (çerezler buna göre `Secure` olur).
 
 ## 5. BT için: veri nerede, dışarıya ne gider?
 
