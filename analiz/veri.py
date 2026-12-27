@@ -16,8 +16,10 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Callable
+
+from .saat import SAAT
 
 GUN_SN = 86400.0
 
@@ -26,8 +28,7 @@ def zaman(iso: str) -> float:
     return datetime.fromisoformat(iso).timestamp()
 
 
-TR = timezone(timedelta(hours=3))
-VARDIYALAR = {1: (8.0, 16.0), 2: (16.0, 24.0), 3: (0.0, 8.0)}  # Türkiye saati; 3. vardiya günün 00-08'i
+VARDIYALAR = {1: (8.0, 16.0), 2: (16.0, 24.0), 3: (0.0, 8.0)}  # kurumun saati; 3. vardiya günün 00-08'i
 
 
 def vardiya_saatleri(ana: dict) -> dict[int, tuple[float, float]]:
@@ -53,7 +54,7 @@ class KullanimSaati:
         for r in uretim:
             # Takvim sonradan değişti ve o vardiya artık yoksa (üçten ikiye geçiş) eski satır varsayılan saatiyle okunur
             bas, bit = vardiyalar.get(r["vardiya"]) or VARDIYALAR[r["vardiya"]]
-            g = datetime.fromisoformat(r["gun"]).replace(tzinfo=TR) + timedelta(hours=bas)
+            g = datetime.fromisoformat(r["gun"]).replace(tzinfo=SAAT) + timedelta(hours=bas)
             sirali[r["ekipman"]].append((g.timestamp(), float(r["planli_dk"]), (bit - bas) * 60))
         self._e: dict[str, tuple[list[float], list[float], list[float], float]] = {}
         self._uzunluk: dict[str, list[float]] = {}  # vardiyanın süresi (dk)

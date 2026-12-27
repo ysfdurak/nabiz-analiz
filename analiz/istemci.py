@@ -1,11 +1,12 @@
 """Arıza Defteri istemcisi: ana veriler ve ekipman başına kayıtlar (zaman aşımıyla, sunucudan sunucuya)."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 
 import httpx
 
-TR = timezone(timedelta(hours=3))
+from .saat import SAAT
+
 SAYFA = 2000          # Arıza Defteri'nin /v1/arizalar üst sınırı
 PENCERE_GUN = 90      # liste kesilirse ekipman bu uzunlukta pencerelerle okunur
 
@@ -42,7 +43,7 @@ class AnaKaynak:
         return hepsi
 
     def _pencereli(self, gun: int, ekipman: str, bugun: date | None) -> list[dict]:
-        son = bugun or datetime.now(TR).date()
+        son = bugun or datetime.now(SAAT).date()
         bas, out = son - timedelta(days=gun - 1), []
         while bas <= son:
             bit = min(son, bas + timedelta(days=PENCERE_GUN - 1))
