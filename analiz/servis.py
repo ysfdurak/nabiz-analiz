@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 
 from .guvenilirlik import GucYasasi, en_iyi_aralik, guc_yasasi_tahmin, sayac_karsilastir
 from .istemci import AnaKaynak, DisServisHatasi
 from collections import defaultdict
 
+from .saat import SAAT
 from .veri import KullanimSaati, cakisanlari_birlestir, dongu_disi, donguler, izlem_bitisi, ortalama_sureler, vardiya_saatleri
 
-TR = timezone(timedelta(hours=3))
 YORUM = {
     "asinma": "Bakımdan uzaklaştıkça sıklaşıyor (aşınma). Planlı bakım bu arızayı önler; aralık bu türe göre ayarlanmalı.",
     "rastgele": "Zamandan bağımsız (rastgele). Planlı bakımı sıklaştırmak azaltmaz; kontrol listesi, otonom bakım ve kök neden analizi gerekir.",
@@ -144,7 +144,7 @@ class Analizci:
             "not": _veri_notu(gercek_payi, kaynak_sayi["gercek"], bakim_sayisi, len(kayitlar) - bakim_sayisi),
         }
         return {
-            "olusturma": datetime.fromtimestamp(an, TR).isoformat(timespec="seconds"),
+            "olusturma": datetime.fromtimestamp(an, SAAT).isoformat(timespec="seconds"),
             "donemGun": self.gun,
             "kayit": len(kayitlar),
             "birlesenKayit": birlesen,

@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
+from .saat import dilim
+
 
 def _sayi(v, varsayilan, alt, ust):
     try:
@@ -28,6 +30,10 @@ class Ayarlar:
 
 def yukle(env=os.environ) -> Ayarlar:
     hatalar = []
+    try:
+        dilim(env.get("ANALIZ_SAAT_DILIMI"))
+    except ValueError as h:
+        hatalar.append(str(h))
     url = (env.get("ARIZA_DEFTERI_URL") or "").strip()
     if not url or urlparse(url).scheme not in ("http", "https"):
         hatalar.append("ARIZA_DEFTERI_URL gerekli (ör. http://ariza-defteri:8080).")
