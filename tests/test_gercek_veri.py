@@ -27,11 +27,11 @@ def test_yayimlanmis_sonucla_ayni():
     assert (m.dongu, m.n) == (41, 48)
     assert m.beta == pytest.approx(1.3996, abs=1e-4)
     assert m.eta == pytest.approx(553.643, abs=0.01)
-    # Bizim aralık %90 ve profil olabilirlikle bulunur. SAS'ın yayımladığı standart hata (0,2005) %90'a çevrilince
+    # Bizim aralık %90; profil ve koşullu aralığın birleşimidir (28 Aralık 2026), o yüzden biraz daha geniştir. SAS'ın yayımladığı standart hata (0,2005) %90'a çevrilince
     # normal yaklaşımla 1,106-1,772 çıkar: yöntem farklı, sonuç yakın olmalı.
     assert GUVEN == 0.90
     alt, ust = (1.3996 * math.exp(k * 1.6449 * 0.2005 / 1.3996) for k in (-1, 1))
-    assert m.beta_alt == pytest.approx(alt, abs=0.03) and m.beta_ust == pytest.approx(ust, abs=0.03)
+    assert m.beta_alt == pytest.approx(alt, abs=0.03) and m.beta_ust == pytest.approx(ust, abs=0.05)
     assert m.sinif == "asinma"
 
 

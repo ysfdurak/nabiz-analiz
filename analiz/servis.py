@@ -152,7 +152,7 @@ class Analizci:
             "donguDisi": sum(disarida.values()),
             "veriKaynagi": veri_kaynagi,
             "plansizCarpan": self.plansiz_carpan,
-            "yontem": "Güç yasası süreci (Crow-AMSAA), bakım döngüsü başına minimal onarım; β için %90 profil olabilirlik aralığı. Bakım aralığı: periyodik bakım + minimal onarım maliyet oranı (Barlow-Hunter), maliyet birimi duruş dakikası; plansız duruş planlıdan " + f"{self.plansiz_carpan:g} kat pahalı sayılır.",
+            "yontem": "Güç yasası süreci (Crow-AMSAA), bakım döngüsü başına minimal onarım; β için %90 aralık (profil olabilirlik ve Crow koşullu aralığının birleşimi; ekipmanlar farklı hızda bozulsa da geçerli). Bakım aralığı: periyodik bakım + minimal onarım maliyet oranı (Barlow-Hunter), maliyet birimi duruş dakikası; plansız duruş planlıdan " + f"{self.plansiz_carpan:g} kat pahalı sayılır.",
             "turler": turler,
             "tipler": tip_sonuc,
             "yetersizTipler": yetersiz_tipler,

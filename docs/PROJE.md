@@ -82,6 +82,11 @@ yerine koyunca tek değişkenli "profil" ℓ(β); türevinin kökü scipy.optimi
 
 Profil olabilirlik oranı: 2·[ℓ(β̂) − ℓ(β)] ≤ χ²₁(0,90). Aralığın iki ucu yine `brentq` ile bulunur. Test, 200 benzetimde aralığın gerçeği yaklaşık %90 kapsadığını doğrular. Gözlenen kapsama %84–96 bandında, yani aralık ne dar ne geniş.
 
+**Ekipmanlar aynı değilse (28 Aralık 2026).** Profil aralığı bütün ekipmanların aynı hızda bozulduğunu varsayar. Çok bozulan
+forklift aynı zamanda seyrek bakım görüyorsa uzun döngülerde çok arıza birikir ve bu, aşınma gibi görünür. İkinci bir aralık
+(Crow'un koşullu aralığı: 2β·Σ ln(T/t) ~ χ²(2M)) yalnız arızanın döngü içindeki yerine bakar, bu farktan etkilenmez. Verilen
+aralık ikisinin birleşimidir. Bedeli: az veride gerçek aşınma biraz daha zor yakalanır. Ayrıntı: [KIYAS.md](KIYAS.md) §5.
+
 ### 3.4 Bakım aralığı (Barlow-Hunter)
 
 T günde bir planlı bakım, arada minimal onarım. Gün başına maliyet:
@@ -306,6 +311,7 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 
 | Tarih | Değişiklik |
 | --- | --- |
+| 28.12.2026 | 0.2.1: β aralığı, profil ile Crow koşullu aralığının birleşimi; farklı hızda bozulan ekipmanlar yanlış sınıf vermez. Altı yayımlanmış örnekle kıyas (docs/KIYAS.md §5, `tests/test_kaynak_ornekleri.py`). |
 | 28.12.2026 | 0.2.0: kurumun saat dilimi (`ANALIZ_SAAT_DILIMI`, boşsa Türkiye; `analiz/saat.py`, `tests/test_saat.py`). 0.1.1 ayarı uyarısız yok sayıyordu. Tanınmayan ad servisi başlatmaz. Sürüm notları artık `RELEASE_NOTES.md`'de (TR/EN). |
 | 24.12.2026 | DIY-02 türdeşi: istek ve giriş sınırı IPv6'da adres değil /64 bloğu başına sayılır; tek bağlantı adres değiştirerek sınırı aşamaz (`analiz/gercek_ip.py` → `sinir_anahtari`, `tests/test_app.py`). |
 | 24.12.2026 | Uzatma önerisi kaç kat olduğunu, kademeli geçişi ve emniyet notunu yazar (§3.5); kurulum kılavuzu bu servise göre yeniden yazıldı (ters vekil, yedek ve MTBF satırları başka uygulamadan kalmıştı). 83 test. |

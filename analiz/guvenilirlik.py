@@ -52,8 +52,24 @@ def _profil(beta: float, n: int, toplam_log_t: float, T: np.ndarray) -> float:
     return n * math.log(beta) + (beta - 1) * toplam_log_t - n * math.log(toplam / n) - n
 
 
+def _kosullu_aralik(donguler: list[tuple[float, list[float]]]) -> tuple[float, float] | None:
+    """β için koşullu (Crow 1974, 1993) kesin aralık: her döngünün arıza SAYISI verilmişken yalnız arızaların döngü içindeki
+    YERİ kullanılır, 2β·Σ ln(T/t) ~ χ²(2M). Döngülerin arıza hızı birbirinden farklı olsa da geçerlidir.
+    Neden gerekli: profil aralığı bütün ekipmanların aynı hızda bozulduğunu varsayar. Çok bozulan ekipman aynı zamanda seyrek
+    bakım görüyorsa rastgele arıza "aşınma", sık bakım görüyorsa "erken dönem" çıkıyordu (28 Aralık 2026, docs/KIYAS.md 5)."""
+    logs = [math.log(T / t) for T, ts in donguler for t in ts if t < T]
+    toplam, m = sum(logs), len(logs)
+    if not m or toplam <= 0:
+        return None
+    kuyruk = (1 - GUVEN) / 2
+    return tuple(float(min(max(stats.chi2.ppf(k, 2 * m) / (2 * toplam), BETA_ARALIK[0]), BETA_ARALIK[1]))
+                 for k in (kuyruk, 1 - kuyruk))
+
+
 def guc_yasasi_tahmin(donguler: list[tuple[float, list[float]]]) -> GucYasasi:
-    """Birden çok döngüden ortak β ve η'nın en çok olabilirlik tahmini + β için profil olabilirlik güven aralığı."""
+    """Birden çok döngüden ortak β ve η'nın en çok olabilirlik tahmini + β için profil olabilirlik güven aralığı.
+    Verilen aralık, profil aralığı ile koşullu aralığın birleşimidir: sınıf ("aşınma", "erken") ancak ikisi de aynı şeyi
+    söylüyorsa verilir. Ekipmanlar aynı hızda bozuluyorsa ikisi neredeyse aynıdır."""
     donguler = [(float(T), [float(t) for t in ts if 0 < t <= T]) for T, ts in donguler if T > 0]
     n = sum(len(ts) for _, ts in donguler)
     if n < EN_AZ_ARIZA or not donguler:
@@ -79,6 +95,9 @@ def guc_yasasi_tahmin(donguler: list[tuple[float, list[float]]]) -> GucYasasi:
     fark = lambda b: tepe - _profil(b, n, toplam_log_t, T) - esik  # noqa: E731
     b_alt = optimize.brentq(fark, alt, beta) if fark(alt) > 0 else alt
     b_ust = optimize.brentq(fark, beta, ust) if fark(ust) > 0 else ust
+    kosullu = _kosullu_aralik(donguler)
+    if kosullu:
+        b_alt, b_ust = min(b_alt, kosullu[0]), max(b_ust, kosullu[1])
 
     sinif = "asinma" if b_alt > 1 else "erken" if b_ust < 1 else "rastgele"
     return GucYasasi(n, len(donguler), float(beta), float(b_alt), float(b_ust), float(eta), sinif)
