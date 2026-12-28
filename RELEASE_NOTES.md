@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## 0.2.1 · 28 Aralık 2026
+
+- **Ekipmanlar farklı hızda bozuluyorsa sınıf artık yanılmıyor.** Aynı tipteki ekipmanların bir kısmı daha sık bozuluyor ve bakım araları da farklıysa, rastgele arızaya "aşınma" ya da "erken dönem" denebiliyordu; bu da bakım aralığı önerisini değiştirebiliyordu. Sınıf artık ekipman farkından etkilenmeyen ikinci bir hesap da aynı sonucu verirse yazılır.
+- **Ne değişir?** Bazı türlerin güven aralığı biraz genişler, sınırdaki türler "rastgele"ye dönebilir. Az kayıtta (30 döngü, 30-40 arıza) gerçek aşınmayı yakalama oranı benzetimde %84'ten %79'a iner. Örnek veride hiçbir türün sınıfı değişmedi.
+- **English.** When machines of one type fail at different rates and are also serviced at different intervals, random failures could be labelled "wear-out" or "early failure". A label is now given only if a second method, which is not affected by such differences, agrees. Some confidence intervals become slightly wider. No label changed in the sample data.
+
 ## 0.2.0 · 28 Aralık 2026
 
 - **Kurumun saat dilimi ayarlanır (`ANALIZ_SAAT_DILIMI`).** 0.1.1 bu ayarı tanımıyor, uyarı da vermiyordu: Türkiye dışındaki kurulumda Arıza Defteri ve Nabız yerel saatle, Nabız Analiz Türkiye saatiyle çalışıyordu. Artık vardiya başları, "bugün" ve raporun saati kurumun saatine göredir; yaz saatinde vardiya kaymaz. Arıza Defteri 0.9.0 ve Nabız 0.6.0'daki değerin aynısını yazın (ör. `Europe/Berlin`); bakım setinde tek `SAAT_DILIMI` üçüne birden gider.
