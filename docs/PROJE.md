@@ -206,7 +206,7 @@ surum 4-5'te kör deneme 23-24/24 doğruydu ve öneriler "forklift 30 → 12-13,
 | Dosya | Ne yapar | Dikkat |
 | --- | --- | --- |
 | `analiz/guvenilirlik.py` | Matematik: `guc_yasasi_tahmin`, `en_iyi_aralik`, `maliyet_orani`, test için `guc_yasasi_benzet` | Saf: ağ, saat, veritabanı yok |
-| `analiz/veri.py` | Kayıtlardan döngüler: bakım = sınır, arızasız döngü de girer, ilk bakımdan öncesi atılır | Zaman Türkiye saatli ISO metninden |
+| `analiz/veri.py` | Kayıtlardan döngüler: bakım = sınır, arızasız döngü de girer, ilk bakımdan öncesi atılır | Zaman ISO metninden; vardiya başı kurumun saat diliminde (`analiz/saat.py`) |
 | `analiz/istemci.py` | Arıza Defteri'nden ana veri + ekipman başına 1.095 gün; 2.000'de kesilen listeyi pencerelerle okur | httpx, 10 sn zaman aşımı |
 | `analiz/servis.py` | Raporu birleştirir, saatlik önbellek, kilit (aynı anda iki hesap yok), dış hata olursa son rapor + uyarı | Web ve MCP aynı `Analizci`'yi çağırır |
 | `analiz/app.py` | FastAPI uçları + MCP + dış katman (başlıklar, hız sınırı, MCP anahtarı) | Kural içermez; şablonla aynı katman |
@@ -251,6 +251,7 @@ baktım; hata referanstaydı."
 - Gerçek sıklıkta 3 yıl bile seyrek arızalar (motor, akü soketi) için yetmiyor: "veri yetersiz".
 - Maliyet modeli planlı bakımın arıza dışı amaçlarını (yasal kontrol, üretici talimatı, yağlama) görmüyor; uzatma önerileri bu yüzden karar değil, işaret.
 - Tip içi farklılık β'yı 1'e çekiyor (hiyerarşik model yok).
+- Vardiya süresi duvar saatinden alınır: saatin geri alındığı gece (yılda bir) 9 saatlik gece vardiyası 8 saat sayılır, son saatinde çalışma saati en çok 1 saat ileri okunur ve vardiya bitince düzelir. Takvim ekseni etkilenmez.
 - Bakım aralığı tüm tip için tek değer. Ekipman başına (yaşlı forklifte daha sık) öneri yok.
 - Maliyet duruş dakikası. Parça ve işçilik maliyeti yok.
 - Duyarlılık analizi ekranda yok (`PLANSIZ_CARPAN` sabit).
@@ -305,6 +306,7 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 
 | Tarih | Değişiklik |
 | --- | --- |
+| 28.12.2026 | 0.2.0: kurumun saat dilimi (`ANALIZ_SAAT_DILIMI`, boşsa Türkiye; `analiz/saat.py`, `tests/test_saat.py`). 0.1.1 ayarı uyarısız yok sayıyordu. Tanınmayan ad servisi başlatmaz. Sürüm notları artık `RELEASE_NOTES.md`'de (TR/EN). |
 | 24.12.2026 | DIY-02 türdeşi: istek ve giriş sınırı IPv6'da adres değil /64 bloğu başına sayılır; tek bağlantı adres değiştirerek sınırı aşamaz (`analiz/gercek_ip.py` → `sinir_anahtari`, `tests/test_app.py`). |
 | 24.12.2026 | Uzatma önerisi kaç kat olduğunu, kademeli geçişi ve emniyet notunu yazar (§3.5); kurulum kılavuzu bu servise göre yeniden yazıldı (ters vekil, yedek ve MTBF satırları başka uygulamadan kalmıştı). 83 test. |
 | 24.12.2026 | Kuruma hazırlık: az kayıtta öneri verilmez, vardiya saatleri takvimden. |
