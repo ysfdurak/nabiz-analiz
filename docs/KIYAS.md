@@ -66,6 +66,7 @@ Aynı büyüklük mertebesi. Forkliftin daha seyrek bozulması (8 araç, yılda 
 
 | Örnek | Ne sınandı | Yayımlanan | Nabız Analiz |
 |---|---|---|---|
+| [Crow 1975, AMSAA TR-138](https://archive.org/details/DTIC_ADA020296), Tablo 1: 3 sistem, 36 arıza | yöntemin asıl kaynağı | β 0,615, λ 0,461; son arızada kesilince 0,626 ve 0,443 | aynı |
 | [NIST e-Handbook 8.4.5.2](https://www.itl.nist.gov/div898/handbook/apr/section4/apr452.htm): 10 arıza, 1500 saat | küçülen arıza hızı | büyüme eğimi 0,5165; a = 0,2913; MTBF 310,234 | aynı (NIST'in yansızlık düzeltmesi uygulanınca) |
 | [ReliaSoft](https://help.reliasoft.com/reference/reliability_growth_and_repairable_system_analysis/rg_rsa/repairable_systems_analysis.html): 3 sistem, 34 arıza | çok ekipman | β 0,45300; λ 0,36224 | aynı |
 | ReliaSoft: 3 sistem, 50 arıza | en iyi bakım aralığı | β 1,473824; 6303,259 mil | 1,473824; 6303,26 |
@@ -74,6 +75,8 @@ Aynı büyüklük mertebesi. Forkliftin daha seyrek bozulması (8 araç, yılda 
 
 **İki küçük fark bizden değil.** Şanzıman ve Crow örneğinde β'yı program kodunu kullanmayan 30 basamaklı bir hesap da bizim
 bulduğumuz yerde buluyor; yayımlanan değerlerin olabilirliği çok az daha düşük. Kararı değiştirmiyor.
+
+**Kullanılamayan örnek.** MIL-HDBK-189C Tablo VI: metin 45 arızadan söz ediyor, tabloda 27 arıza var; yayımlanan β 0,826 tablodan üretilemiyor.
 
 ### Örneklerin gösterdiği eksik: ekipmanlar aynı değilse
 

@@ -1,5 +1,6 @@
 """Yayımlanmış çözülmüş örnekler (28 Aralık 2026, docs/KIYAS.md 5): veri de sonuç da başkasının.
 
+CROW75   : L. H. Crow, "Reliability Analysis for Complex, Repairable Systems", AMSAA TR-138, 1975, Tablo 1 (yöntemin asıl kaynağı)
 NIST     : NIST/SEMATECH e-Handbook 8.4.5.2, güvenilirlik iyileştirme deneyi (küçülen arıza hızı)
 CROW11   : L. H. Crow, "Practical Methods for Analyzing the Reliability of Repairable Systems" (11 sistem, bakım döngüsü)
 UC_SISTEM, BAKIM, SANZIMAN : ReliaSoft Repairable Systems Analysis başvuru sayfası (SANZIMAN verisi: Nelson)
@@ -14,6 +15,9 @@ import pytest
 from analiz.guvenilirlik import (GucYasasi, _kosullu_aralik, beklenen_ariza, en_iyi_aralik, guc_yasasi_benzet,
                                  guc_yasasi_tahmin, maliyet_orani)
 
+CROW75 = [[4.3, 4.4, 10.2, 23.5, 23.8, 26.4, 74.0, 77.1, 92.1, 197.2],
+          [0.1, 5.6, 18.6, 19.5, 24.2, 26.7, 45.1, 45.8, 75.7, 79.7, 98.6, 120.1, 161.8, 180.6, 190.8],
+          [8.4, 32.5, 44.7, 48.4, 50.6, 73.6, 98.7, 112.2, 129.8, 136.0, 195.8]]
 NIST = [(1500, [5, 40, 43, 175, 389, 712, 747, 795, 1299, 1478])]
 CROW11 = [(1268, [68, 1137, 1167]), (1300, [682, 744, 831]), (1593, [845]), (1421, [263, 399]), (1574, []), (1415, []),
           (1290, [598]), (1556, []), (1426, []), (1124, [730]), (1568, [])]
@@ -34,6 +38,17 @@ SANZIMAN = [(26744, [7068]), (13809, [28]), (29834, [48, 1440]), (25660, [530]),
 
 def lam(m):
     return m.eta ** -m.beta
+
+
+@pytest.mark.parametrize("donguler, beta, lamda", [
+    ([(200, t) for t in CROW75], 0.615, 0.461),        # gözlem 200 saatte kesiliyor
+    ([(max(t), t) for t in CROW75], 0.626, 0.443),     # her sistem son arızasında kesiliyor (döngüler eşit değil)
+])
+def test_crow_1975_asil_kaynak(donguler, beta, lamda):
+    m = guc_yasasi_tahmin(donguler)
+    assert m.n == 36
+    assert m.beta == pytest.approx(beta, abs=5e-4)
+    assert lam(m) == pytest.approx(lamda, abs=5e-4)
 
 
 def test_nist_kuculen_ariza_hizi():
