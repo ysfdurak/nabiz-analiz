@@ -48,6 +48,7 @@ curl -s http://127.0.0.1:8000/healthz
 |---|---|
 | `ARIZA_DEFTERI_URL` | Arıza Defteri'nin bu kaptan ulaşılan adresi (ayrı kurulumda `https://ariza.kurum.local`; bakım setinde `http://ariza-defteri:8080`) |
 | `ANALIZ_GUN` | Geriye kaç günlük veri (varsayılan 1095) |
+| `ANALIZ_SAAT_DILIMI` | Kurumun saat dilimi, ör. `Europe/London` (boşsa Türkiye). Arıza Defteri ve Nabız'daki değerin aynısı; tanınmayan ad yazılırsa servis başlamaz / Time zone of the organisation (default Turkey) |
 
 **Kullanıcı hesabı yok:** Nabız uygulaması bu servisi iç ağdan çağırır.
 
