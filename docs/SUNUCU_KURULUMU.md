@@ -14,7 +14,7 @@ Betik kodu çeker, `.env`'i oluşturur (MCP kapalı), konteyneri kurar. Nabız'�
 | --- | --- | --- |
 | `ARIZA_DEFTERI_URL` | `http://ariza-defteri:8080` | |
 | `ANALIZ_GUN` | 1095 | Arıza Defteri en az bu kadar geçmiş tutmalı (`GECMIS_GUN=1095`) |
-| `PLANSIZ_CARPAN` | 2 | Plansız duruşun planlıya göre maliyeti; bakım aralığı önerisi buna duyarlıdır |
+| `PLANSIZ_CARPAN` | 2 | 1 ile 10 arasında. Plansız duruşun planlıya göre maliyeti; bakım aralığı önerisi buna duyarlıdır |
 | `MCP_ENABLED` | false | Açılacaksa anahtar gerekir ve dışarı açmak için Caddy bloğu eklenir |
 
 Konteyner: `python:3.13.18-slim-trixie`, root olmayan kullanıcı, salt okunur kök, `cap_drop: ALL`, 384 MB. Veri tutmaz, yedek gerekmez.
