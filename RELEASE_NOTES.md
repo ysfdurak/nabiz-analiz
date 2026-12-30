@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## Yayınlanmamış
+
+- **Yanlış ayar artık sessiz kalmıyor.** `PLANSIZ_CARPAN` 1 ile 10, `ANALIZ_GUN` 90 ile 1100 arasında okunabilir bir sayı değilse servis başlamaz ve hangi ayarın yanlış olduğunu yazar. Önceden "abc" 2, 50 ise 10 sayılıyor, bakım önerisi istenmeyen çarpanla hesaplanıyordu. Boş bırakılan ayar yine varsayılandır; "2,5" yazılabilir.
+- **Yarım adres reddedilir.** `ARIZA_DEFTERI_URL=https://` gibi sunucu adı olmayan adresle servis başlamaz.
+- **English.** Invalid settings no longer fall back silently: the service stops and names the setting. An address without a host name is rejected too.
+
 ## 0.2.1 · 28 Aralık 2026
 
 - **Ekipmanlar farklı hızda bozuluyorsa sınıf artık yanılmıyor.** Aynı tipteki ekipmanların bir kısmı daha sık bozuluyor ve bakım araları da farklıysa, rastgele arızaya "aşınma" ya da "erken dönem" denebiliyordu; bu da bakım aralığı önerisini değiştirebiliyordu. Sınıf artık ekipman farkından etkilenmeyen ikinci bir hesap da aynı sonucu verirse yazılır.
