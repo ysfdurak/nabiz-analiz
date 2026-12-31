@@ -27,7 +27,12 @@ def main() -> None:
     uvicorn.run(olustur(ayarlar, analizci), host=os.environ.get("HOST", "0.0.0.0"), port=port, proxy_headers=False,
                 server_header=False, date_header=False, log_level="info", timeout_keep_alive=5,
                 # Bağlantı sınırı yalnız emniyet; yoğunluk sınırı iş kapısında (kapi.py; Emanet, 23 Aralık 2026).
-                limit_concurrency=kapi.baglanti_siniri())
+                limit_concurrency=kapi.baglanti_siniri(),
+                # İstek başına günlük satırı yazılmaz (erişim kaydını vekil tutar). httptools ve uvloop requirements'ta:
+                # uvicorn onları kendiliğinden kullanır. Emanet'te bu ikisi saf Python ayrıştırıcıyla birlikte istek başına
+                # işlemcinin büyük payını tutuyordu; tek süreç komşu yükünde kuyruğa çöktü (31 Aralık 2026, emanet 1.3.4;
+                # şablon: ysfdurak.com/sablonlar/python-servis).
+                access_log=False)
 
 
 if __name__ == "__main__":
