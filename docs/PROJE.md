@@ -66,7 +66,7 @@ Bu durumda doğru model, arıza **yoğunluğu** zamanla değişen bir Poisson s�
 
 ### 3.2 Tahmin (en çok olabilirlik)
 
-Veri, döngülerden oluşur: her ekipmanın iki planlı bakımı arası bir döngüdür. Son döngü bugünde kesilir. Bakım sürerken bulunan arıza biten döngünün sonuna (t = T) yazılır: bakım onu ortaya çıkarmıştır, yeni döngünün erken arızası değildir. Bitişi yazılmamış bakım en çok 1 gün sayılır.
+Veri, döngülerden oluşur: her ekipmanın iki planlı bakımı arası bir döngüdür. Son döngü bugünde kesilir. Bakım sürerken bulunan arıza biten döngünün sonuna (t = T) yazılır: bakım onu ortaya çıkarmıştır, yeni döngünün erken arızası değildir. Kapatılması unutulmuş bakım (bitişi boş ya da olağan sürenin 4 katından uzun) olağan süre kadar sayılır; olağan süre, ekipman tipinin kapanmış bakımlarının ortancasıdır. 4 kat, örnek verideki 577 bakımın yayılımından gelir (en uzunu ortancanın 3,6 katı). Ortanca 1 günü aşıyorsa kayıtlar toplu hâlde geç kapatılıyordur, süreye güvenilmez ve arıza bakımın başlangıcına göre ayrılır. Çakışan, bitişik ya da arası olağan bir bakımdan kısa olan kayıtlar tek bakımdır.
 
 ```
 döngü j:  uzunluk T_j,  içindeki arızaların bakımdan sonraki günleri t_ij
@@ -231,7 +231,7 @@ surum 4-5'te kör deneme 23-24/24 doğruydu ve öneriler "forklift 30 → 12-13,
 | Dosya | Neyi kanıtlıyor |
 | --- | --- |
 | `test_guvenilirlik.py` | β = 2,5 / 1 / 0,6 benzetimde geri bulunur; güven aralığı kapsaması yaklaşık %90; eşit döngüde kapalı formla aynı; az veride sınıf yok; arızasız döngü η'yı büyütür; bakım aralığı analitik çözümle aynı; aşınma yoksa aralık uzar |
-| `test_bakimda_bulunan.py` | Bakım sürerken bulunan arıza biten döngüde; bitişten sonraki yeni döngüde; açık, çakışan ve iki kez girilmiş bakım; hiçbir arıza kaybolmaz; bakımların %5-10'unda böyle kayıt varken gerçek β = 2 hâlâ aşınma |
+| `test_bakimda_bulunan.py` | Bakım sürerken bulunan arıza biten döngüde; bitişten sonraki yeni döngüde; geç kapatılan ve açık kalan bakım uydurma aşınma çıkarmaz; iki kayıtla girilmiş bakım tek bakımdır; hiçbir arıza kaybolmaz; bakımların %5-10'unda böyle kayıt varken gerçek β = 2 hâlâ aşınma |
 | `test_veri_ve_kor_tahmin.py` | Döngü kurma kuralları; kör tahmin (5 aşınan sınıf doğru ve ±%35, 2 erken, 5 rastgele); öneriler maliyeti düşürür; sayaç karşılaştırması (takvim döngüsü sezona göre oynar, kazanç küçük); çalışma saati fonksiyonu |
 | `test_app.py` | Güvenlik başlıkları, kapalı `/docs`, 400/404/503, önbellek (5 istek → 1 hesap), hız sınırı ve sahte `X-Forwarded-For`, MCP anahtarı ve salt okuma |
 | `test_gercek_veri.py` | Bizim üretmediğimiz veri: 41 dizel motorun supap yuvası kaydında SAS'ın yayımladığı β = 1,3996 aynen çıkar |
@@ -312,7 +312,7 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 
 | Tarih | Değişiklik |
 | --- | --- |
-| 01.01.2027 | Bakım sürerken bulunan arıza biten döngüye yazılır (`veri._bakim_araliklari`, `tests/test_bakimda_bulunan.py`). Önceden sonraki döngünün ilk saatine düşüyor, aşınmayı gizleyip bakım aralığını uzatıyordu. Örnek veride SR-ACL "erken" yerine doğru sınıfa (rastgele) geçti, sorter önerisi 22 → 21 gün. |
+| 01.01.2027 | Bakım sürerken bulunan arıza biten döngüye yazılır (`veri._bakim_araliklari`, `tests/test_bakimda_bulunan.py`). Önceden sonraki döngünün ilk saatine düşüyor, aşınmayı gizleyip bakım aralığını uzatıyordu. Bakımın süresi olağan süreyle denetlenir, aynı bakımın iki kaydı birleşir (`veri._olagan_bakim`). Örnek veride SR-ACL "erken" yerine doğru sınıfa (rastgele) geçti, sorter önerisi 22 → 21 gün. |
 | 28.12.2026 | 0.2.1: β aralığı, profil ile Crow koşullu aralığının birleşimi; farklı hızda bozulan ekipmanlar yanlış sınıf vermez. Altı yayımlanmış örnekle kıyas (docs/KIYAS.md §5, `tests/test_kaynak_ornekleri.py`). |
 | 28.12.2026 | 0.2.0: kurumun saat dilimi (`ANALIZ_SAAT_DILIMI`, boşsa Türkiye; `analiz/saat.py`, `tests/test_saat.py`). 0.1.1 ayarı uyarısız yok sayıyordu. Tanınmayan ad servisi başlatmaz. Sürüm notları artık `RELEASE_NOTES.md`'de (TR/EN). |
 | 24.12.2026 | DIY-02 türdeşi: istek ve giriş sınırı IPv6'da adres değil /64 bloğu başına sayılır; tek bağlantı adres değiştirerek sınırı aşamaz (`analiz/gercek_ip.py` → `sinir_anahtari`, `tests/test_app.py`). |

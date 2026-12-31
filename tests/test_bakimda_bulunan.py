@@ -46,15 +46,26 @@ def test_bakim_surerken_bulunan_ariza_biten_dongunun_sonundadir():
     assert dongu(b + [ariza(29, 23)])[0][1] == [pytest.approx(29 + 23 / 24)]                # bakımdan önce: değişmedi
 
 
-def test_suresi_ve_bitisi_olmayan_ya_da_cakisan_bakim():
-    # Kapatılması unutulan bakım en çok 1 gün sayılır; sonraki haftaların arızası yeni döngüdedir
-    acik = [bakim(0), bakim(30, None)]
-    assert dongu(acik + [ariza(30, 5), ariza(40)], 60) == [(30.0, [30.0]), (30.0, [10.0])]
-    # Aynı bakım iki kez girilmiş ya da iki bakım çakışıyor: arıza kaybolmaz, yeni döngünün başına da yazılmaz
-    iki = dongu([bakim(0), bakim(30, 60), bakim(30, 120), ariza(30, 1.5)], 60)
-    assert iki == [(30.0, [30.0]), (30.0, [])]
-    for T, ts in dongu([bakim(0), kayit("FL-01", BAS + 30 * GUN, 120, True), kayit("FL-01", BAS + 30 * GUN + SAAT, 120, True), ariza(30, 1.5)], 60):
-        assert all(t == T for t in ts)
+def test_gec_kapatilan_ya_da_acik_kalan_bakim_sonraki_arizalari_cekmez():
+    b = [bakim(0), bakim(30), bakim(60)]
+    # Olağan bakım 2 saat. 7 gün sonra kapatılan kayıt 2 saat sayılır: 5. günün arızası yeni döngüdedir
+    for son in (bakim(90, 7 * 1440), bakim(90, None)):
+        d = dongu(b + [son, ariza(90, 1), ariza(95)], 120)
+        assert d[2] == (30.0, [30.0]) and d[3] == (30.0, [5.0])
+    assert dongu(b + [bakim(90, 450), ariza(90, 7)], 120)[2] == (30.0, [30.0])      # olağanın 4 katına kadar: yazdığı gibi
+    assert dongu(b + [bakim(90, 500), ariza(90, 7)], 120)[2] == (30.0, [])          # üstü: olağan süre
+    # Olağan süre bilinmiyor (hepsinin bitişi boş ya da hepsi günlerce sonra kapatılmış): arıza bakımın başlangıcına göre ayrılır
+    for dk in (None, 5 * 1440):
+        assert dongu([bakim(0, dk), bakim(30, dk), ariza(30, 5), ariza(29)], 60) == [(30.0, [29.0]), (30.0, [pytest.approx(5 / 24)])]
+
+
+@pytest.mark.parametrize("ikinci", [bakim(30, 60), bakim(30 + 1 / 48), bakim(30 + 2 / 24), bakim(30 + 3 / 24)])
+def test_ayni_bakimin_ikinci_kaydi_ayri_dongu_degildir(ikinci):
+    """Üst üste, 30 dk arayla, bitişik ya da bir saat arayla girilen ikinci kayıt: tek bakım; ikisinin içindeki arıza biten döngüde."""
+    k = [bakim(0), bakim(30), ikinci, bakim(60)]
+    son = max(zaman(x["bitis"]) for x in k[1:3])
+    a = kayit("FL-01", son - 60, 30)
+    assert dongu(k + [a]) == [(30.0, [30.0]), (30.0, []), (30.0, [])]
 
 
 def test_ilk_bakim_surerken_bulunan_ariza_dongu_disidir_ve_hicbir_ariza_kaybolmaz():
@@ -85,16 +96,18 @@ class Kaynak:
         return [{"ekipman": e, "gun": (datetime.fromtimestamp(BAS, TR) + timedelta(days=g)).date().isoformat(), "vardiya": v, "planli_dk": 360} for e in self.e for g in range(720) for v in (1, 2, 3)]
 
 
-def rapor(oran, tohum, beta=2.0, eta=45.0):
+def rapor(oran, tohum, beta=2.0, eta=45.0, gec=0.0, cift=0.0):
     """8 forklift, 24'er 30 günlük döngü; gerçek β = 2. Bakımların `oran` kadarında, bakım sürerken bulunan bir arıza da var."""
     rng = np.random.default_rng(tohum)
     ekipman, k = [f"FL-{i:02}" for i in range(1, 9)], []
     for e in ekipman:
         for c in range(24):
-            k.append(bakim(c * 30, 120, e))
+            k.append(bakim(c * 30, 120 if rng.random() >= gec else round(rng.uniform(3, 10) * 1440), e))
+            if ikinci := rng.random() < cift:
+                k.append(bakim(c * 30 + 1 / 48, 120, e))
             k += [ariza(c * 30 + t, 0, 60, e) for t in guc_yasasi_benzet(beta, eta, [30.0], rng)[0][1]]
             if rng.random() < oran:
-                k.append(ariza(c * 30, rng.uniform(5, 115) / 60, 45, e))
+                k.append(ariza(c * 30, rng.uniform(35 if ikinci else 5, 115) / 60, 45, e))
     r = Analizci(Kaynak(k, ekipman), saat=lambda: BAS + 720 * GUN).rapor()
     return r["turler"][0], r["tipler"][0]
 
@@ -109,3 +122,15 @@ def test_bakimda_bulunan_arizalar_asinmayi_gizlemez(tohum):
     # Daha çok bakımda bulunursa döngü sonunda arıza gerçekten çoğalmıştır: öneri kısalabilir, uzamaz
     tur, tip = rapor(0.10, tohum)
     assert tur["sinif"] == "asinma" and tip["onerilen_gun"] <= temiz["onerilen_gun"]
+
+
+def test_gec_kapatilan_bakim_rastgele_arizayi_asinma_gostermez():
+    """Gerçek β = 1, kayıtların %30'u 3-10 gün geç kapatılmış: 12 denemenin çoğunda aşınma çıkıyordu."""
+    sinif = [rapor(0, t, beta=1.0, gec=0.3)[0]["sinif"] for t in range(12)]
+    assert sinif.count("asinma") <= 2, sinif
+
+
+def test_cift_girilen_bakim_asinmayi_gizlemez():
+    """Gerçek β = 3,5, bakımların yarısı iki kayıt, %5'inde bakımda bulunan arıza: β 1,5'e düşüyordu."""
+    beta = [rapor(0.05, t, beta=3.5, cift=0.5)[0]["beta"] for t in range(6)]
+    assert min(beta) > 2.8, beta

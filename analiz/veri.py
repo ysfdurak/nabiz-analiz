@@ -19,6 +19,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import defaultdict
 from datetime import datetime, timedelta
+from statistics import median
 from typing import Callable
 
 from .saat import SAAT
@@ -86,20 +87,45 @@ class KullanimSaati:
         return (toplam[i] + min(dk[i], gecen)) / 60
 
 
+# Kaydı olağan sürenin (ekipman tipinin ortanca bakımı) kaç katına kadar yazdığı gibi sayılır. Örnek verinin 577 bakımında en uzun
+# bakım, tipine göre ortancanın 2,3-3,6 katıdır: 4 kat olağan yayılımın hemen dışıdır.
+BAKIM_KATI = 4
+
+
+def _olagan_bakim(kayitlar: list[dict]) -> dict[str, float]:
+    """Ekipman tipi → planlı bakımın olağan süresi (sn): kapanmış kayıtların ortancası. Geç kapatılan birkaç kayıt ortancayı oynatmaz.
+    Ortanca 1 günü aşıyorsa kayıtlar toplu hâlde geç kapatılıyordur: süre bilinmiyor sayılır (0), arıza bakımın başlangıcına göre ayrılır."""
+    sure: dict[str, list[float]] = defaultdict(list)
+    for k in kayitlar:
+        son = _bitis(k) if k["kayip"]["kod"] == "planli" else None
+        if son is not None and son > (bas := zaman(k["baslangic"])):
+            sure[k["ekipman"].get("tip")].append(son - bas)
+    return {tip: m if (m := median(l)) <= GUN_SN else 0.0 for tip, l in sure.items()}
+
+
 def _bakim_araliklari(kayitlar: list[dict]) -> dict[str, list[tuple[float, float]]]:
-    """Ekipman → sıralı planlı bakımlar: (başlangıç, bakımın bittiği an). Bitiş sonraki bakımın başlangıcını geçmez. Bitişi
-    yazılmamış bakım en çok 1 gün sayılır: kapatılması unutulan kayıt, sonraki haftaların arızalarını kendine çekmesin."""
-    l: dict[str, dict[float, float]] = defaultdict(dict)  # ekipman → başlangıç → bitiş (aynı anda başlayan iki kayıt tek bakımdır)
+    """Ekipman → sıralı, ayrık planlı bakımlar: (başlangıç, bakımın bittiği an).
+    - Bitişi yazılmamış ya da olağanın BAKIM_KATI katını aşan kayıt (kapatılması unutulmuş) olağan süre kadar sayılır: günlerce açık
+      kalan kayıt, bakımdan sonraki arızaları biten döngüye çekip uydurma aşınma çıkarıyordu.
+    - Çakışan, bitişik ya da arası olağan bir bakımdan kısa olan kayıtlar tek bakımdır (aynı iş iki kez ya da iki parça girilmiş);
+      yoksa aradaki birkaç dakika ayrı döngü olur, içindeki arıza "erken" sayılır."""
+    olagan = _olagan_bakim(kayitlar)
+    ham: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
     for k in kayitlar:
         if k["kayip"]["kod"] == "planli":
-            bas = zaman(k["baslangic"])
-            son = _bitis(k)
-            tek = l[k["ekipman"]["kod"]]
-            tek[bas] = max(tek.get(bas, bas), bas + GUN_SN if son is None else son)
-    sonuc = {}
-    for e, tek in l.items():
-        b = sorted(tek.items())
-        sonuc[e] = [(bas, min(son, b[i + 1][0]) if i + 1 < len(b) else son) for i, (bas, son) in enumerate(b)]
+            bas, son, o = zaman(k["baslangic"]), _bitis(k), olagan.get(k["ekipman"].get("tip"), 0.0)
+            if son is None or son - bas > BAKIM_KATI * o:
+                son = bas + o
+            ham[k["ekipman"]["kod"]].append((bas, max(bas, son), o))
+    sonuc: dict[str, list[tuple[float, float]]] = {}
+    for e, l in ham.items():
+        birlesik: list[tuple[float, float]] = []
+        for bas, son, o in sorted(l):
+            if birlesik and bas <= birlesik[-1][1] + o:
+                birlesik[-1] = (birlesik[-1][0], max(birlesik[-1][1], son))
+            else:
+                birlesik.append((bas, son))
+        sonuc[e] = birlesik
     return sonuc
 
 
