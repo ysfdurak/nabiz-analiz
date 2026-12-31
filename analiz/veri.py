@@ -105,8 +105,9 @@ def _olagan_bakim(kayitlar: list[dict]) -> dict[str, float]:
 
 def _bakim_araliklari(kayitlar: list[dict]) -> dict[str, list[tuple[float, float]]]:
     """Ekipman → sıralı, ayrık planlı bakımlar: (başlangıç, bakımın bittiği an).
-    - Bitişi yazılmamış ya da olağanın BAKIM_KATI katını aşan kayıt (kapatılması unutulmuş) olağan süre kadar sayılır: günlerce açık
-      kalan kayıt, bakımdan sonraki arızaları biten döngüye çekip uydurma aşınma çıkarıyordu.
+    - Bitişi yazılmamış ya da hem 1 günü hem olağanın BAKIM_KATI katını aşan kayıt (kapatılması unutulmuş) olağan süre kadar sayılır:
+      günlerce açık kalan kayıt, bakımdan sonraki arızaları biten döngüye çekip uydurma aşınma çıkarıyordu. 1 gün sınırı, çoğu kısa
+      olan bakımların arasındaki gerçek uzun bakımı (yıllık, 8-16 saat) korur.
     - Çakışan, bitişik ya da arası olağan bir bakımdan kısa olan kayıtlar tek bakımdır (aynı iş iki kez ya da iki parça girilmiş);
       yoksa aradaki birkaç dakika ayrı döngü olur, içindeki arıza "erken" sayılır."""
     olagan = _olagan_bakim(kayitlar)
@@ -114,7 +115,7 @@ def _bakim_araliklari(kayitlar: list[dict]) -> dict[str, list[tuple[float, float
     for k in kayitlar:
         if k["kayip"]["kod"] == "planli":
             bas, son, o = zaman(k["baslangic"]), _bitis(k), olagan.get(k["ekipman"].get("tip"), 0.0)
-            if son is None or son - bas > BAKIM_KATI * o:
+            if son is None or son - bas > max(BAKIM_KATI * o, GUN_SN):
                 son = bas + o
             ham[k["ekipman"]["kod"]].append((bas, max(bas, son), o))
     sonuc: dict[str, list[tuple[float, float]]] = {}

@@ -52,8 +52,8 @@ def test_gec_kapatilan_ya_da_acik_kalan_bakim_sonraki_arizalari_cekmez():
     for son in (bakim(90, 7 * 1440), bakim(90, None)):
         d = dongu(b + [son, ariza(90, 1), ariza(95)], 120)
         assert d[2] == (30.0, [30.0]) and d[3] == (30.0, [5.0])
-    assert dongu(b + [bakim(90, 450), ariza(90, 7)], 120)[2] == (30.0, [30.0])      # olağanın 4 katına kadar: yazdığı gibi
-    assert dongu(b + [bakim(90, 500), ariza(90, 7)], 120)[2] == (30.0, [])          # üstü: olağan süre
+    assert dongu(b + [bakim(90, 960), ariza(90, 15)], 120)[2] == (30.0, [30.0])     # gerçek uzun bakım (16 saat): yazdığı gibi
+    assert dongu(b + [bakim(90, 1500), ariza(90, 15)], 120)[2] == (30.0, [])        # 1 günü ve olağanın 4 katını aşan: olağan süre
     # Olağan süre bilinmiyor (hepsinin bitişi boş ya da hepsi günlerce sonra kapatılmış): arıza bakımın başlangıcına göre ayrılır
     for dk in (None, 5 * 1440):
         assert dongu([bakim(0, dk), bakim(30, dk), ariza(30, 5), ariza(29)], 60) == [(30.0, [29.0]), (30.0, [pytest.approx(5 / 24)])]
@@ -134,3 +134,20 @@ def test_cift_girilen_bakim_asinmayi_gizlemez():
     """Gerçek β = 3,5, bakımların yarısı iki kayıt, %5'inde bakımda bulunan arıza: β 1,5'e düşüyordu."""
     beta = [rapor(0.05, t, beta=3.5, cift=0.5)[0]["beta"] for t in range(6)]
     assert min(beta) > 2.8, beta
+
+
+def test_cogu_kisa_olan_bakimlarin_arasindaki_uzun_bakim_gec_kapatilmis_sayilmaz():
+    """Bakımların dörtte biri 8 saat, ötekiler 30 dk; %10'unda bakımda bulunan arıza. Uzun bakımlar 30 dakikaya kısaltılınca
+    içlerindeki arıza yeniden "erken" sayılıyor, öneri 36 günden 71 güne çıkıyordu."""
+    for tohum in range(4):
+        rng = np.random.default_rng([tohum, 5])
+        ekipman, k = [f"FL-{i:02}" for i in range(1, 9)], []
+        for e in ekipman:
+            for c in range(24):
+                dk = 480 if rng.random() < 0.25 else 30
+                k.append(bakim(c * 30, dk, e))
+                k += [ariza(c * 30 + t, 0, 60, e) for t in guc_yasasi_benzet(2.0, 60.0, [30.0], rng)[0][1] if t * 1440 > dk]
+                if rng.random() < 0.10:
+                    k.append(ariza(c * 30, rng.uniform(0.05, 0.95) * dk / 60, 45, e))
+        r = Analizci(Kaynak(k, ekipman), saat=lambda: BAS + 720 * GUN).rapor()
+        assert r["turler"][0]["sinif"] == "asinma" and r["turler"][0]["beta"] > 1.6, r["turler"][0]
