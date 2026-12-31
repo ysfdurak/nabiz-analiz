@@ -66,7 +66,7 @@ Bu durumda doğru model, arıza **yoğunluğu** zamanla değişen bir Poisson s�
 
 ### 3.2 Tahmin (en çok olabilirlik)
 
-Veri, döngülerden oluşur: her ekipmanın iki planlı bakımı arası bir döngüdür. Son döngü bugünde kesilir.
+Veri, döngülerden oluşur: her ekipmanın iki planlı bakımı arası bir döngüdür. Son döngü bugünde kesilir. Bakım sürerken bulunan arıza biten döngünün sonuna (t = T) yazılır: bakım onu ortaya çıkarmıştır, yeni döngünün erken arızası değildir. Bitişi yazılmamış bakım en çok 1 gün sayılır.
 
 ```
 döngü j:  uzunluk T_j,  içindeki arızaların bakımdan sonraki günleri t_ij
@@ -152,7 +152,7 @@ surum 5'e kadar sentetik veri sahadakinin **10-20 katıydı**: forklift başına
 | --- | --- | --- | --- | --- | --- |
 | FL-AKU akü soketi / kablosu hasarlı | 16 | 1,00 | 1,18 (0,77–1,70) | 1,13 (0,74–1,64) | rastgele / rastgele |
 | FL-CAT çatal hasarı / yükte hasar | 17 | 1,00 | 1,21 (0,80–1,74) | 1,21 (0,80–1,73) | rastgele / rastgele |
-| FL-FRN fren ayarı bozuk | 25 | 1,40 | 0,97 (0,69–1,31) | 0,94 (0,67–1,27) | rastgele ✗ / rastgele ✗ |
+| FL-FRN fren ayarı bozuk | 25 | 1,40 | 1,24 (0,80–1,67) | 1,23 (0,81–1,65) | rastgele ✗ / rastgele ✗ |
 | FL-HID hidrolik kaçak | 50 | 1,60 | 1,63 (1,30–2,01) | 1,62 (1,29–2,00) | aşınma / aşınma |
 | FL-LAS lastik hasarı | 33 | 1,80 | 1,57 (1,18–2,03) | 1,60 (1,20–2,06) | aşınma / aşınma |
 | FL-SNS uyarı ışığı / sensör hatası | 44 | 1,00 | 0,82 (0,63–1,03) | 0,81 (0,63–1,02) | rastgele / rastgele |
@@ -160,29 +160,29 @@ surum 5'e kadar sentetik veri sahadakinin **10-20 katıydı**: forklift başına
 | KV-FTS fotosel arızası | 26 | 1,00 | 0,98 (0,70–1,32) | 0,98 (0,70–1,32) | rastgele / rastgele |
 | KV-HIZ hat yavaş çalışıyor | 15 | 1,00 | 0,71 (0,45–1,05) | 0,71 (0,45–1,04) | rastgele / rastgele |
 | KV-MTR motor / redüktör arızası | 3 | 2,20 | — | — | yetersiz / yetersiz |
-| KV-SIK koli sıkışması | 186 | 1,00 | 0,95 (0,84–1,06) | 0,95 (0,84–1,07) | rastgele / rastgele |
+| KV-SIK koli sıkışması | 186 | 1,00 | 0,98 (0,86–1,11) | 0,99 (0,86–1,11) | rastgele / rastgele |
 | RT-AKU akü soketi / kablosu hasarlı | 6 | 1,00 | — | — | yetersiz / yetersiz |
 | RT-AYR kaldırma yüksekliği ayarı | 12 | 0,70 | 0,68 (0,41–1,05) | 0,67 (0,40–1,04) | rastgele ✗ / rastgele ✗ |
 | RT-HID hidrolik kaçak / basınç düşük | 84 | 1,50 | 1,14 (0,95–1,35) | 1,16 (0,97–1,37) | rastgele ✗ / rastgele ✗ |
 | RT-MAS direk zinciri / kaldırma sorunu | 13 | 2,50 | 5,21 (3,55–7,12) | 5,35 (3,76–7,15) | aşınma / aşınma |
 | RT-SNS yükseklik sensörü hatası | 18 | 1,00 | 1,07 (0,71–1,53) | 1,07 (0,72–1,53) | rastgele / rastgele |
-| SR-ACL açılışta ısınma / test turu uzun sürdü | 19 | 1,00 | 0,69 (0,46–0,98) | 0,68 (0,46–0,96) | erken ✗ / erken ✗ |
-| SR-OKU barkod okuyucu hatası (yanlış oluk) | 35 | 1,00 | 0,92 (0,69–1,19) | 0,93 (0,70–1,20) | rastgele / rastgele |
+| SR-ACL açılışta ısınma / test turu uzun sürdü | 19 | 1,00 | 0,92 (0,53–1,29) | 0,91 (0,53–1,29) | rastgele / rastgele |
+| SR-OKU barkod okuyucu hatası (yanlış oluk) | 34 | 1,00 | 1,07 (0,81–1,43) | 1,07 (0,79–1,40) | rastgele / rastgele |
 | SR-SIK sıkışma | 62 | 1,00 | 0,88 (0,71–1,07) | 0,90 (0,73–1,09) | rastgele / rastgele |
 | SR-TRY tray / klape arızası | 51 | 2,00 | 2,19 (1,77–2,66) | 2,30 (1,87–2,79) | aşınma / aşınma |
 | ST-AYR gerginlik ayarı bozuk | 26 | 0,60 | 0,63 (0,45–0,85) | 0,61 (0,43–0,82) | erken / erken |
 | ST-FLM film kopması | 67 | 1,00 | 0,95 (0,77–1,15) | 0,96 (0,78–1,16) | rastgele / rastgele |
 
-**Sonuç: 22 türün 15'i doğru, 2'si "veri yetersiz", 5'i yanlış.** (ST-MTR 3 yılda hiç arızalanmadı, tabloda yok.) Tablo 26 Kasım 2026 verisiyledir; canlı veri her gün uzadığı için sayılar oynar. 24 Aralık'ta yerelde üretilen raporda dağılım 4 aşınma, 14 rastgele, 2 erken dönem, 2 yetersizdi.
+**Sonuç: 22 türün 16'sı doğru, 2'si "veri yetersiz", 4'ü yanlış.** (1 Ocak 2027'ye kadar 15 doğru, 5 yanlıştı: bakım sürerken bulunan arıza sonraki döngünün başına yazılıyordu. Düzeltmeden etkilenen dört satır, FL-FRN, KV-SIK, SR-ACL ve SR-OKU, yeni hesapladır.) (ST-MTR 3 yılda hiç arızalanmadı, tabloda yok.) Tablo 26 Kasım 2026 verisiyledir; canlı veri her gün uzadığı için sayılar oynar. 24 Aralık'ta yerelde üretilen raporda dağılım 4 aşınma, 14 rastgele, 2 erken dönem, 2 yetersizdi.
 
 - **Ana aşınan türler bulunuyor:** forklift hidrolik kaçak (50 arıza, 1,63 / gerçek 1,60), lastik (33, 1,57 / 1,80), sorter tray (51, 2,19 / 2,00). 30-50 arıza, aşınmayı görmek için gereken en az veri gibi duruyor.
 - **RT-MAS sınıfı doğru, sayı değil:** 13 arızayla β 5,21 (gerçek 2,50). Az veriyle nokta tahmine güvenilmez; aralık (3,55-7,12) bunu söylüyor.
 - **"Veri yetersiz" doğru cevap:** Konveyör motoru gerçekte birkaç yılda bir arızalanır; 3 yılda 3 arızayla hiçbir model aşınma söyleyemez. Böyle parçaların bakımı veriyle değil, üretici talimatıyla belirlenir.
 - **Yanlışlar ve nedenleri:**
-  - FL-FRN (25 arıza, gerçek 1,40 → 0,97 rastgele) ve RT-AYR (12 arıza, erken → rastgele): etki küçük, veri az.
+  - FL-FRN (25 arıza, gerçek 1,40 → 1,24 rastgele) ve RT-AYR (12 arıza, erken → rastgele): etki küçük, veri az.
   - RT-HID (84 arıza, gerçek 1,50 → 1,14 rastgele): kayıtların çoğu RT-03'ün cuma arızası, zamandan bağımsız. Analiz yanılmıyor, verinin çoğu gerçekten rastgele. A3 bu türde bakım aralığını değil, kök nedeni önerir.
-  - KV-BNT ve SR-ACL (rastgele → erken): 22 tür aynı anda %90 güvenle sınanınca beklenen yanlış pozitif.
-- **Burada bir test daha yapalım:** Aynı katalogla 20 farklı tohumda kör deneme; her türün kaç kez doğru çıktığını say. Tek bir veri setindeki 15/22, şanslı ya da şanssız olabilir.
+  - KV-BNT (rastgele → erken): 22 tür aynı anda %90 güvenle sınanınca beklenen yanlış pozitif. SR-ACL de böyle sanılıyordu; asıl nedeni bakım sürerken bulunan tek bir arızanın "bakımdan hemen sonra" sayılmasıydı (1 Ocak 2027'de düzeltildi).
+- **Burada bir test daha yapalım:** Aynı katalogla 20 farklı tohumda kör deneme; her türün kaç kez doğru çıktığını say. Tek bir veri setindeki 16/22, şanslı ya da şanssız olabilir.
 
 ### 4.2 Bakım aralığı önerileri: yön değişti
 
@@ -192,7 +192,7 @@ Plansız duruş çarpanına duyarlılık (gün; parantezde günlük duruş maliy
 | --- | --- | --- | --- | --- | --- | --- |
 | Forklift | 30 | 116 (%38) | 90 (%27) | 75 (%20) | 59 (%11) | 49 (%6) |
 | Reach truck | 30 | 38 (%6) | 35 (%2) | 33 (%1) | 31 (%0) | 29 (%0) |
-| Sorter | 30 | 29 (%0) | 25 (%2) | 22 (%4) | 18 (%10) | 16 (%14) |
+| Sorter | 30 | 29 (%0) | 24 (%2) | 21 (%5) | 18 (%11) | 15 (%16) |
 | Konveyör | 45 | 180* | 180* | 180* | 180* | 180* |
 | Streç | 60 | 180* | 180* | 180* | 180* | 180* |
 
@@ -231,7 +231,8 @@ surum 4-5'te kör deneme 23-24/24 doğruydu ve öneriler "forklift 30 → 12-13,
 | Dosya | Neyi kanıtlıyor |
 | --- | --- |
 | `test_guvenilirlik.py` | β = 2,5 / 1 / 0,6 benzetimde geri bulunur; güven aralığı kapsaması yaklaşık %90; eşit döngüde kapalı formla aynı; az veride sınıf yok; arızasız döngü η'yı büyütür; bakım aralığı analitik çözümle aynı; aşınma yoksa aralık uzar |
-| `test_veri_ve_kor_tahmin.py` | Döngü kurma kuralları; kör tahmin (5 aşınan sınıf doğru ve ±%35, 2 erken, 5 rastgele) ve bilinen SR-ACL yanılgısı; öneriler maliyeti düşürür; sayaç karşılaştırması (takvim döngüsü sezona göre oynar, kazanç küçük); çalışma saati fonksiyonu |
+| `test_bakimda_bulunan.py` | Bakım sürerken bulunan arıza biten döngüde; bitişten sonraki yeni döngüde; açık, çakışan ve iki kez girilmiş bakım; hiçbir arıza kaybolmaz; bakımların %5-10'unda böyle kayıt varken gerçek β = 2 hâlâ aşınma |
+| `test_veri_ve_kor_tahmin.py` | Döngü kurma kuralları; kör tahmin (5 aşınan sınıf doğru ve ±%35, 2 erken, 5 rastgele); öneriler maliyeti düşürür; sayaç karşılaştırması (takvim döngüsü sezona göre oynar, kazanç küçük); çalışma saati fonksiyonu |
 | `test_app.py` | Güvenlik başlıkları, kapalı `/docs`, 400/404/503, önbellek (5 istek → 1 hesap), hız sınırı ve sahte `X-Forwarded-For`, MCP anahtarı ve salt okuma |
 | `test_gercek_veri.py` | Bizim üretmediğimiz veri: 41 dizel motorun supap yuvası kaydında SAS'ın yayımladığı β = 1,3996 aynen çıkar |
 | `test_kiyas_referans.py` | Ayrı yazılmış kütüphane ve kapalı formülle aynı sonuç |
@@ -252,7 +253,7 @@ baktım; hata referanstaydı."
 ## 8. Bilinen sınırlar
 
 - Sınıflandırma takvim günüyle. Çalışma saati ekseni de var (V3) ama bu veride sınıflandırmayı iyileştirmedi; politika karşılaştırmasında kullanılıyor.
-- 22 tür aynı anda sınanıyor; yanlış pozitif denetimi yok (KV-BNT, SR-ACL "erken" çıkıyor).
+- 22 tür aynı anda sınanıyor; yanlış pozitif denetimi yok (KV-BNT "erken" çıkıyor).
 - Gerçek sıklıkta 3 yıl bile seyrek arızalar (motor, akü soketi) için yetmiyor: "veri yetersiz".
 - Maliyet modeli planlı bakımın arıza dışı amaçlarını (yasal kontrol, üretici talimatı, yağlama) görmüyor; uzatma önerileri bu yüzden karar değil, işaret.
 - Tip içi farklılık β'yı 1'e çekiyor (hiyerarşik model yok).
@@ -260,7 +261,7 @@ baktım; hata referanstaydı."
 - Bakım aralığı tüm tip için tek değer. Ekipman başına (yaşlı forklifte daha sık) öneri yok.
 - Maliyet duruş dakikası. Parça ve işçilik maliyeti yok.
 - Duyarlılık analizi ekranda yok (`PLANSIZ_CARPAN` sabit).
-- İlk planlı bakımdan önceki arıza bir döngüye ait değildir, β ve aralık hesabına girmez. Arıza Defteri onu sayar; fark kaybolmasın diye yanıtta `donguDisi` (tür başına ve toplam) var, Nabız "47 arıza (2'si ilk bakımdan önce, hesaba girmedi)" yazar (19 Aralık 2026 kararı). Neden hesaba katmıyoruz: başlangıcı bilinmeyen bir döngünün süresi yok; ekipmanın devreye alma tarihini döngü başı saymak bir seçenek, ama devreye almadan sonraki ilk bakım çoğu zaman alıştırma bakımıdır, erken arıza sınıfını bozar.
+- İlk planlı bakımdan önceki (ya da o bakım sürerken bulunan) arıza bir döngüye ait değildir, β ve aralık hesabına girmez. Arıza Defteri onu sayar; fark kaybolmasın diye yanıtta `donguDisi` (tür başına ve toplam) var, Nabız "47 arıza (2'si ilk bakımdan önce, hesaba girmedi)" yazar (19 Aralık 2026 kararı). Neden hesaba katmıyoruz: başlangıcı bilinmeyen bir döngünün süresi yok; ekipmanın devreye alma tarihini döngü başı saymak bir seçenek, ama devreye almadan sonraki ilk bakım çoğu zaman alıştırma bakımıdır, erken arıza sınıfını bozar.
 
 ## 9. Mülakat soruları
 
@@ -268,7 +269,7 @@ baktım; hata referanstaydı."
 2. **β ne anlatıyor, yöneticiye nasıl söylersin?** "Bu arıza bakımdan uzaklaştıkça artıyor mu?" β > 1 ise evet, bakım işe yarar. β ≈ 1 ise bakım bu arızayı etkilemez, başka önlem gerekir.
 3. **Az veride ne yapıyorsun?** Sınıfı nokta tahmin değil güven aralığı belirler. 9 arızalık bir türde aralık 1'i kestiği için "aşınma" demiyoruz.
 4. **Modelin doğru çalıştığını nasıl bildin?** İki yolla: bilinen β ile benzetim (kapsama ~%90), ve Arıza Defteri'nin gizli β'larına karşı kör deneme Gerçek sıklıktaki 3 yıllık veride 22 türün 15'i doğru, 2'si "veri yetersiz". Ama önce verinin kendisini sorguladım: ilk sürümde veri sahadakinin 10-20 katıydı ve model %100 başarılı görünüyordu. Kolay veride başarı, modelin değil verinin özelliğidir.
-5. **SR-ACL neden yanlış çıktı?** İlk açıklamam "takvim günüyle ölçüyoruz" idi; çalışma saatine geçip test ettim, sonuç değişmedi. İkinci açıklama: 24 türün aynı anda %90 güvenle sınanması; 13 rastgele türde ~1 yanlış pozitif beklenir. Veri tohumu değişince (surum 5) SR-ACL doğru çıktı: yanılgı şansa bağlıydı. Çözüm yanlış pozitif denetimi (Benjamini-Hochberg), bedeli zayıf aşınmayı kaçırmak.
+5. **SR-ACL neden yanlış çıktı?** İlk açıklamam "takvim günüyle ölçüyoruz" idi; çalışma saatine geçip test ettim, sonuç değişmedi. İkinci açıklama: 24 türün aynı anda %90 güvenle sınanması; 13 rastgele türde ~1 yanlış pozitif beklenir. Veri tohumu değişince (surum 5) SR-ACL doğru çıktı: yanılgı şansa bağlıydı. Üçüncü ve asıl açıklama (1 Ocak 2027): 3 yıllık veride bakım sürerken bulunan tek bir arıza yeni döngünün ilk saatine yazılıyordu; 19 arızalı türde bu tek kayıt β'yı 0,92'den 0,69'a çekiyordu. Kalan yanlış pozitifler (KV-BNT) için çözüm yanlış pozitif denetimi (Benjamini-Hochberg), bedeli zayıf aşınmayı kaçırmak.
 5b. **Bakımı sayaca mı bağlamalı?** Bu depoda hayır: kullanım ±%20 oynuyor, sayacın kazancı %1'den az.
 5c. **Neden öneri "kısalt"tan "uzatılabilir"e döndü?** Şişirilmiş veride arıza çoktu, sık bakım kârlıydı. Gerçek sıklıkta forkliftte yılda ~4 teknisyen arızası var; planlı bakımın maliyeti ağır basıyor. Ama model bakımın yasal kontrol ve üretici talimatı gibi amaçlarını görmüyor; bu yüzden "uzat" değil "mevcut aralık aşırı değil" diye okunur. Sayaç, kullanımı çok oynayan ekipmanda (yedek, sezonluk) değer.
 6. **Bakım aralığı nasıl hesaplanıyor?** Periyodik bakım ve minimal onarım politikasında gün başına maliyet en aza indiriliyor. Tek türde analitik çözüm var, test sayısal sonucu onunla karşılaştırıyor.
@@ -304,13 +305,14 @@ Beklenen: aşınan tiplerde çarpan büyüdükçe aralık kısalır. Sonucunu yu
 1. Nabız → Bakım: RT-MAS kırmızı (aşınma), FL-AKU gri (rastgele), ST-AYR sarı (erken dönem). Güven çizgilerini göster.
 2. "Neden Weibull değil" sorusunu bir cümleyle cevapla.
 3. Bakım aralığı: sorter 30 → 22 gün (kısalt), forklift 30 → 79 gün (kademeli uzat), streç "uzatılabilir". Neden zıt yönler?
-4. Kör deneme: önce verinin gerçekçi olmadığını fark edip düzelttiğin (sahadakinin 10-20 katı); gerçek sıklıkta 3 yılla 15/22 doğru ve "veri yetersiz"in neden doğru cevap olduğu. Öneri yönünün değişmesi (kısalt → yeterli) ve modelin görmediği bakım amaçları. Takvim-sayaç tablosu: "sayaç bu depoda gerekmiyor" sonucu.
+4. Kör deneme: önce verinin gerçekçi olmadığını fark edip düzelttiğin (sahadakinin 10-20 katı); gerçek sıklıkta 3 yılla 16/22 doğru ve "veri yetersiz"in neden doğru cevap olduğu. Öneri yönünün değişmesi (kısalt → yeterli) ve modelin görmediği bakım amaçları. Takvim-sayaç tablosu: "sayaç bu depoda gerekmiyor" sonucu.
 5. RT-MAS'ın A3 taslağı: karşı önlemde bakım aralığı önerisi otomatik geliyor.
 
 ## 12. Değişiklik günlüğü
 
 | Tarih | Değişiklik |
 | --- | --- |
+| 01.01.2027 | Bakım sürerken bulunan arıza biten döngüye yazılır (`veri._bakim_araliklari`, `tests/test_bakimda_bulunan.py`). Önceden sonraki döngünün ilk saatine düşüyor, aşınmayı gizleyip bakım aralığını uzatıyordu. Örnek veride SR-ACL "erken" yerine doğru sınıfa (rastgele) geçti, sorter önerisi 22 → 21 gün. |
 | 28.12.2026 | 0.2.1: β aralığı, profil ile Crow koşullu aralığının birleşimi; farklı hızda bozulan ekipmanlar yanlış sınıf vermez. Altı yayımlanmış örnekle kıyas (docs/KIYAS.md §5, `tests/test_kaynak_ornekleri.py`). |
 | 28.12.2026 | 0.2.0: kurumun saat dilimi (`ANALIZ_SAAT_DILIMI`, boşsa Türkiye; `analiz/saat.py`, `tests/test_saat.py`). 0.1.1 ayarı uyarısız yok sayıyordu. Tanınmayan ad servisi başlatmaz. Sürüm notları artık `RELEASE_NOTES.md`'de (TR/EN). |
 | 24.12.2026 | DIY-02 türdeşi: istek ve giriş sınırı IPv6'da adres değil /64 bloğu başına sayılır; tek bağlantı adres değiştirerek sınırı aşamaz (`analiz/gercek_ip.py` → `sinir_anahtari`, `tests/test_app.py`). |

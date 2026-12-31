@@ -3,6 +3,8 @@
 Bir ekipmanın planlı bakım kayıtları (kayıp = 'planli') döngü sınırlarıdır. Her döngü için:
   T  = bir sonraki bakıma (ya da analiz anına) kadar geçen gün
   ti = o döngüdeki her arızanın bakımdan sonraki günü
+Bakım sürerken bulunan arıza biten döngünündür: bakım onu ortaya çıkarmıştır, sonraki döngünün "erken" arızası değildir.
+Biten döngünün sonuna (t = T) yazılır; bakım bittikten sonra başlayan arıza yeni döngüde kalır (1 Ocak 2027).
 Arızasız döngüler de veriye girer (önemli: yalnız arızalı döngüleri almak β'yı yukarı çeker).
 İlk bakımdan önceki arızalar kullanılmaz: o döngünün başlangıcı bilinmiyor.
 
@@ -84,6 +86,23 @@ class KullanimSaati:
         return (toplam[i] + min(dk[i], gecen)) / 60
 
 
+def _bakim_araliklari(kayitlar: list[dict]) -> dict[str, list[tuple[float, float]]]:
+    """Ekipman → sıralı planlı bakımlar: (başlangıç, bakımın bittiği an). Bitiş sonraki bakımın başlangıcını geçmez. Bitişi
+    yazılmamış bakım en çok 1 gün sayılır: kapatılması unutulan kayıt, sonraki haftaların arızalarını kendine çekmesin."""
+    l: dict[str, dict[float, float]] = defaultdict(dict)  # ekipman → başlangıç → bitiş (aynı anda başlayan iki kayıt tek bakımdır)
+    for k in kayitlar:
+        if k["kayip"]["kod"] == "planli":
+            bas = zaman(k["baslangic"])
+            son = _bitis(k)
+            tek = l[k["ekipman"]["kod"]]
+            tek[bas] = max(tek.get(bas, bas), bas + GUN_SN if son is None else son)
+    sonuc = {}
+    for e, tek in l.items():
+        b = sorted(tek.items())
+        sonuc[e] = [(bas, min(son, b[i + 1][0]) if i + 1 < len(b) else son) for i, (bas, son) in enumerate(b)]
+    return sonuc
+
+
 def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: float,
              saat: Callable[[str, float], float] | None = None,
              bitis: dict[str, float] | None = None) -> dict[tuple[str, str], list[tuple[float, list[float]]]]:
@@ -91,22 +110,19 @@ def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: 
     saat verilmezse takvim (gün), verilirse kullanım ekseni: saat(ekipman, an) o ana kadar çalışılan saat.
     bitis: hizmetten çıkan ekipmanın son günü (izlem_bitisi); son döngü orada kesilir, hurdada geçen süre "arızasız" sayılmaz."""
     olc = (lambda e, an: an / GUN_SN) if saat is None else saat
-    bakimlar: dict[str, list[float]] = defaultdict(list)
+    bakimlar = _bakim_araliklari(kayitlar)
     arizalar: dict[str, list[tuple[str, float]]] = defaultdict(list)
     turler: dict[str, set[str]] = defaultdict(set)
     for k in kayitlar:
         e = k["ekipman"]["kod"]
-        an = zaman(k["baslangic"])
-        if k["kayip"]["kod"] == "planli":
-            bakimlar[e].append(an)
-        else:
-            arizalar[e].append((k["tur"]["kod"], an))
+        if k["kayip"]["kod"] != "planli":
+            arizalar[e].append((k["tur"]["kod"], zaman(k["baslangic"])))
             turler[ekipman_tipleri.get(e, "?")].add(k["tur"]["kod"])
     sonuc: dict[tuple[str, str], list[tuple[float, list[float]]]] = defaultdict(list)
     for e, tip in ekipman_tipleri.items():
-        b = sorted(bakimlar.get(e, []))
-        for i, bas in enumerate(b):
-            bit = b[i + 1] if i + 1 < len(b) else min(analiz_ani, (bitis or {}).get(e, analiz_ani))
+        b = bakimlar.get(e, [])
+        for i, (bas, bakim_sonu) in enumerate(b):
+            bit = b[i + 1][0] if i + 1 < len(b) else min(analiz_ani, (bitis or {}).get(e, analiz_ani))
             if bit <= bas:
                 continue
             if saat is not None and e not in getattr(saat, "_e", {e: 1}):
@@ -115,8 +131,10 @@ def donguler(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: 
             T = olc(e, bit) - o_bas
             if T <= 0:
                 continue
+            # Döngüyü bitiren bakım sürerken bulunan arıza da bu döngünündür (son döngüyü bitiren bakım yok)
+            dahil = b[i + 1][1] if i + 1 < len(b) else bit
             for tur in turler.get(tip, ()):
-                ts = [max(0.0, olc(e, an) - o_bas) for t, an in arizalar.get(e, []) if t == tur and bas < an <= bit]
+                ts = [min(T, max(0.0, olc(e, an) - o_bas)) for t, an in arizalar.get(e, []) if t == tur and bakim_sonu < an <= dahil]
                 sonuc[(tip, tur)].append((T, ts))
     return dict(sonuc)
 
@@ -134,22 +152,17 @@ def izlem_bitisi(kayitlar: list[dict], ekipmanlar: list[dict]) -> dict[str, floa
 
 
 def dongu_disi(kayitlar: list[dict], ekipman_tipleri: dict[str, str], analiz_ani: float) -> dict[tuple[str, str], int]:
-    """(tip, arıza türü) → bakım döngülerine girmeyen arıza sayısı: ekipmanın ilk planlı bakımından önceki (ya da hiç bakımı
-    olmayan ekipmandaki) arızalar. Yöntem (bakım döngüsü başına minimal onarım) bunları sayamaz; Arıza Defteri sayar.
+    """(tip, arıza türü) → bakım döngülerine girmeyen arıza sayısı: ekipmanın ilk planlı bakımından önceki, o bakım sürerken
+    bulunan ya da hiç bakımı olmayan ekipmandaki arızalar. Yöntem (bakım döngüsü başına minimal onarım) bunları sayamaz; Arıza Defteri sayar.
     Fark ekranda yazılsın diye ayrıca verilir (19 Aralık 2026 kararı: "47 arıza (2'si ilk bakımdan önce, hesaba girmedi)")."""
-    ilk: dict[str, float] = {}
-    for k in kayitlar:
-        if k["kayip"]["kod"] == "planli":
-            e, an = k["ekipman"]["kod"], zaman(k["baslangic"])
-            if an < analiz_ani:
-                ilk[e] = min(an, ilk.get(e, an))
+    ilk = {e: b[0][1] for e, b in _bakim_araliklari(kayitlar).items() if b[0][0] < analiz_ani}
     sonuc: dict[tuple[str, str], int] = defaultdict(int)
     for k in kayitlar:
         e = k["ekipman"]["kod"]
         if k["kayip"]["kod"] == "planli" or e not in ekipman_tipleri:
             continue
         an = zaman(k["baslangic"])
-        # donguler() ile aynı sınır: döngü (bakım, sonraki bakım] aralığıdır, bakımla aynı anda başlayan arıza da dışarıda
+        # donguler() ile aynı sınır: döngü (bakımın bitişi, sonraki bakımın bitişi] aralığıdır, ilk bakım bitmeden bulunan arıza da dışarıda
         if e not in ilk or an <= ilk[e] or an > analiz_ani:
             sonuc[(ekipman_tipleri[e], k["tur"]["kod"])] += 1
     return dict(sonuc)

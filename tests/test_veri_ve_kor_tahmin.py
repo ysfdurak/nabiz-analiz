@@ -45,11 +45,11 @@ def test_kor_tahmin(ornek, sahte_kaynak):
     # KV-MTR (motor/redüktör) gerçekte birkaç yılda bir arızalanır: 3 yılda 3 arıza, yargı yok. Doğru cevap "veri yetersiz".
     assert r["KV-MTR"]["sinif"] == "yetersiz"
     assert r["ST-AYR"]["sinif"] == "erken"
-    for tur in ("FL-AKU", "KV-SIK", "FL-SNS", "ST-FLM", "SR-SIK", "SR-OKU"):
+    for tur in ("FL-AKU", "KV-SIK", "FL-SNS", "ST-FLM", "SR-SIK", "SR-OKU", "SR-ACL"):
         assert r[tur]["sinif"] == "rastgele", tur
     # Bilinen yanılgılar (doküman): FL-FRN ve RT-HID aşınıyor ama "rastgele" çıkıyor (RT-HID'de RT-03'ün cuma arızaları
-    # zamandan bağımsız ve kayıtların çoğu). KV-BNT ve SR-ACL rastgele ama "erken" çıkıyor: 22 tür sınanınca beklenen yanlış
-    # pozitif. Testler bunları sabitlemez; veri değişince değişebilirler.
+    # zamandan bağımsız ve kayıtların çoğu). KV-BNT rastgele ama "erken" çıkıyor: 22 tür sınanınca beklenen yanlış
+    # pozitif. SR-ACL'nin "erken" çıkması hataydı: bakım sürerken bulunan arıza (test_bakimda_bulunan.py). Testler bunları sabitlemez; veri değişince değişebilirler.
 
 
 def test_bakim_araligi_onerileri(ornek, sahte_kaynak):
